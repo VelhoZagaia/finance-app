@@ -11,7 +11,7 @@ const TMP_PATH = `${DB_PATH}.tmp`;
 // Saldo inicial de R$ 4.000 a partir de 01/01/2026.
 const DEFAULT_DB: DB = {
   version: 1,
-  settings: { saldoInicial: 4000, dataReferencia: "2026-01-01" },
+  settings: { saldoInicial: 4000, dataReferencia: "2026-01-01", fontSize: 14, limiteAmarelo: 600 },
   entries: [
     {
       id: "seed_salario",
@@ -100,7 +100,10 @@ export async function ensureDb(): Promise<void> {
 export async function readDb(): Promise<DB> {
   await ensureDb();
   const raw = await fs.readFile(DB_PATH, "utf8");
-  return JSON.parse(raw) as DB;
+  const db = JSON.parse(raw) as DB;
+  // preenche preferências novas em bancos antigos
+  db.settings = { fontSize: 14, limiteAmarelo: 600, ...db.settings };
+  return db;
 }
 
 // Escrita atômica: grava num .tmp e renomeia por cima do original.

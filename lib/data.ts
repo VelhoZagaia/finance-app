@@ -13,9 +13,11 @@ export const brlSigned = (n: number) => {
 export const brlPlain = (n: number) =>
   n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// saldo positivo/zero/negativo -> classe de cor
-export function saldoClass(v: number): string {
-  if (v > 0) return "pos";
+// saldo positivo/zero/negativo -> classe de cor.
+// Positivo até `limite` fica amarelo; acima, verde.
+export function saldoClass(v: number, limite = 600): string {
+  if (v > limite) return "pos";
+  if (v > 0) return "pos-low";
   if (v < 0) return "neg";
   return "num";
 }

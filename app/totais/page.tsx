@@ -1,6 +1,7 @@
 import { readDb } from "@/lib/db";
 import { ledgerFor, groupByMonth, daysInMonth, toISO } from "@/lib/calc";
 import { brl, MESES_FULL } from "@/lib/data";
+import TipoIcon from "@/components/TipoIcon";
 
 export const dynamic = "force-dynamic";
 
@@ -73,23 +74,23 @@ export default async function TotaisPage() {
 
       <div className="flow-grid">
         <div className="flow-item">
-          <div className="label">receitas</div>
+          <div className="label"><TipoIcon tipo="entrada" />receitas</div>
           <div className="value" style={{ color: "var(--green)" }}>{brl(total.entradas)}</div>
         </div>
         <div className="flow-item">
-          <div className="label">despesas</div>
+          <div className="label"><TipoIcon tipo="saida" />despesas</div>
           <div className="value" style={{ color: "var(--red)" }}>{brl(total.saidas)}</div>
         </div>
         <div className="flow-item">
-          <div className="label">diários</div>
+          <div className="label"><TipoIcon tipo="diario" />diários</div>
           <div className="value">{brl(total.diarios)}</div>
         </div>
         <div className="flow-item">
-          <div className="label">economias</div>
+          <div className="label"><TipoIcon tipo="economia" />economias</div>
           <div className="value">{brl(total.economias)}</div>
         </div>
         <div className="flow-item">
-          <div className="label">cartão</div>
+          <div className="label"><TipoIcon tipo="cartao" />cartão</div>
           <div className="value">{brl(total.cartao)}</div>
         </div>
       </div>

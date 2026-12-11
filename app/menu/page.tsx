@@ -1,17 +1,13 @@
+import Link from "next/link";
+
+const ITEMS = [
+  { label: "editar perfil", href: "#" },
+  { label: "previsão de orçamento diário", href: "/totais" },
+  { label: "cartões de crédito", href: "#" },
+  { label: "configurações", href: "/configuracoes" },
+];
+
 export default function MenuPage() {
-  const items = [
-    "editar perfil",
-    "previsão de orçamento diário",
-    "cartões de crédito",
-    "configurações",
-    "enviar sugestão",
-    "ajuda",
-    "indicar a escola do Breno",
-    "ir para a comunidade",
-    "novidades",
-    "termos de uso",
-    "política de privacidade",
-  ];
   return (
     <div>
       <h1 className="page-title">menu</h1>
@@ -22,7 +18,6 @@ export default function MenuPage() {
             <div className="avatar">J</div>
             <div>
               <div className="profile-name">Jean</div>
-              <div className="profile-email">acs.rb.jean@gmail.com</div>
             </div>
           </div>
           <span className="badge badge-green">
@@ -32,11 +27,11 @@ export default function MenuPage() {
         </div>
 
         <div className="menu-list">
-          {items.map((i) => (
-            <div className="menu-list-item" key={i}>
-              <span>{i}</span>
+          {ITEMS.map((i) => (
+            <Link className="menu-list-item" key={i.label} href={i.href}>
+              <span>{i.label}</span>
               <span className="chev">›</span>
-            </div>
+            </Link>
           ))}
           <div className="menu-list-item danger">
             <span>sair</span>

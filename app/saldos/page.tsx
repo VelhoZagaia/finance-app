@@ -3,27 +3,56 @@ import { ledgerFor, groupByMonth, occurrencesOf, todayISO, toISO } from "@/lib/c
 import { brl, MESES } from "@/lib/data";
 import type { TipoLancamento } from "@/lib/types";
 import SaldosTable, { type CardData, type GrupoData } from "@/components/SaldosTable";
+import RangePicker from "@/components/RangePicker";
 
 export const dynamic = "force-dynamic";
 
-// Saldo até o fim do mês atual e dos 2 meses anteriores.
-function fimDoMesAtualISO(): string {
-  const hoje = new Date();
-  return toISO(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0));
+const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
+const MAX_MESES = 36;
+
+type AnoMes = { ano: number; mes: number }; // mes 1-12
+
+function parseYM(raw: string | undefined): AnoMes | null {
+  if (!raw || !YM.test(raw)) return null;
+  const [ano, mes] = raw.split("-").map(Number);
+  return { ano, mes };
 }
 
-export default async function SaldosPage() {
-  const db = await readDb();
-  const hoje = new Date();
-  const to = fimDoMesAtualISO();
-  const ledger = ledgerFor(db, to);
+function ym(ano: number, mes: number): AnoMes {
+  const total = ano * 12 + (mes - 1);
+  return { ano: Math.floor(total / 12), mes: (((total % 12) + 12) % 12) + 1 };
+}
 
-  // últimos 3 meses (incluindo o atual)
-  const all = groupByMonth(ledger);
-  const corte = new Date(hoje.getFullYear(), hoje.getMonth() - 2, 1);
-  const meses = all.filter(
-    (m) => new Date(m.ano, m.mes, 1).getTime() >= corte.getTime(),
-  );
+function toYMStr(a: AnoMes): string {
+  return `${a.ano}-${String(a.mes).padStart(2, "0")}`;
+}
+
+export default async function SaldosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ de?: string; ate?: string }>;
+}) {
+  const sp = await searchParams;
+  const hoje = new Date();
+  const atual: AnoMes = { ano: hoje.getFullYear(), mes: hoje.getMonth() + 1 };
+
+  // ao clicar na aba Saldos (sem parâmetros), início e fim ficam no mês atual.
+  // a faixa só muda quando o usuário escolhe outra no seletor (pílula).
+  let de = parseYM(sp.de) ?? atual;
+  let ate = parseYM(sp.ate) ?? atual;
+  if (de.ano * 12 + de.mes > ate.ano * 12 + ate.mes) [de, ate] = [ate, de];
+
+  // janela máxima de 36 meses, contada a partir do fim
+  const minDe = ym(ate.ano, ate.mes - (MAX_MESES - 1));
+  if (de.ano * 12 + de.mes < minDe.ano * 12 + minDe.mes) de = minDe;
+
+  const db = await readDb();
+  const inicio = new Date(de.ano, de.mes - 1, 1);
+  const fim = new Date(ate.ano, ate.mes, 0);
+  const ledger = ledgerFor(db, toISO(fim), toISO(inicio));
+
+  // groupByMonth devolve todos os meses da faixa; dias sem lançamento viram linhas zero.
+  const meses = groupByMonth(ledger);
 
   // Detalhes por dia+tipo (para o drawer): todas as ocorrências do período.
   const detalhes: Record<string, CardData[]> = {};
@@ -42,7 +71,7 @@ export default async function SaldosPage() {
     }
   }
 
-  // Cada linha precisa do ISO; groupByMonth só entrega o dia, então reconstruímos.
+  // groupByMonth usa `mes` 0-11.
   const grupos: GrupoData[] = meses.map((m) => ({
     key: `${m.ano}-${m.mes}`,
     mesLabel: `${MESES[m.mes]}/${String(m.ano).slice(2)}`,
@@ -53,16 +82,16 @@ export default async function SaldosPage() {
     total: m.total,
   }));
 
+  const faixaLabel = `${MESES[de.mes - 1]}/${String(de.ano).slice(2)} – ${MESES[ate.mes - 1]}/${String(ate.ano).slice(2)}`;
+
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
+      <div className="page-head">
         <h1 className="page-title" style={{ margin: 0 }}>saldos</h1>
-        <span className="range-pill">
-          {MESES[meses[0]?.mes ?? hoje.getMonth()]}/{meses[0]?.ano ?? hoje.getFullYear()} – {MESES[hoje.getMonth()]}/{hoje.getFullYear()}
-        </span>
+        <RangePicker label={faixaLabel} de={toYMStr(de)} ate={toYMStr(ate)} />
       </div>
 
-      <SaldosTable grupos={grupos} detalhes={detalhes} />
+      <SaldosTable grupos={grupos} detalhes={detalhes} limite={db.settings.limiteAmarelo} />
 
       <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>
         clique em um valor para ver, editar ou excluir os lançamentos do dia · saldo inicial {brl(db.settings.saldoInicial)} a partir de {db.settings.dataReferencia} · hoje: {todayISO()}

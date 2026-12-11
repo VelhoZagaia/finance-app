@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { createEntry } from "@/lib/actions";
+import TipoIcon from "./TipoIcon";
+import type { TipoLancamento } from "@/lib/types";
 
 const TIPOS = [
   { value: "entrada", label: "entrada", hint: "salário, comissão, vales" },
@@ -51,7 +53,10 @@ export default function EntryForm() {
               <option key={t.value} value={t.value}>{t.label}</option>
             ))}
           </select>
-          <small className="form-hint">{TIPOS.find((t) => t.value === tipo)?.hint}</small>
+          <span className="form-hint" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <TipoIcon tipo={tipo as TipoLancamento} size={14} />
+            {TIPOS.find((t) => t.value === tipo)?.hint}
+          </span>
         </label>
         <label className="form-field">
           <span>tag (opcional)</span>

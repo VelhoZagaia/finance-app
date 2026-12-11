@@ -17,7 +17,7 @@ function parseValor(raw: string): number {
 }
 
 function revalidateAll() {
-  for (const p of ["/", "/saldos", "/totais", "/horizonte", "/hoje", "/adicionar", "/tags"]) {
+  for (const p of ["/", "/saldos", "/totais", "/horizonte", "/hoje", "/adicionar", "/tags", "/menu", "/configuracoes"]) {
     revalidatePath(p);
   }
 }
@@ -169,13 +169,34 @@ export async function deleteEntry(formData: FormData): Promise<void> {
 }
 
 export async function updateSettings(formData: FormData): Promise<void> {
-  const saldoInicial = parseValor(String(formData.get("saldoInicial") ?? ""));
-  const dataReferencia = String(formData.get("dataReferencia") ?? "").trim();
-  if (!Number.isFinite(saldoInicial)) return;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dataReferencia)) return;
-
   const db = await readDb();
-  db.settings = { saldoInicial, dataReferencia };
+  const settings = { ...db.settings };
+
+  // cada formulário envia só os campos que edita
+  const saldoRaw = formData.get("saldoInicial");
+  if (saldoRaw !== null) {
+    const saldoInicial = parseValor(String(saldoRaw));
+    const dataReferencia = String(formData.get("dataReferencia") ?? "").trim();
+    if (!Number.isFinite(saldoInicial) || !/^\d{4}-\d{2}-\d{2}$/.test(dataReferencia)) return;
+    settings.saldoInicial = saldoInicial;
+    settings.dataReferencia = dataReferencia;
+  }
+
+  const fontSizeRaw = formData.get("fontSize");
+  if (fontSizeRaw !== null) {
+    const fontSize = Number(fontSizeRaw);
+    if (!Number.isFinite(fontSize)) return;
+    settings.fontSize = Math.min(24, Math.max(11, Math.round(fontSize * 2) / 2));
+  }
+
+  const limiteRaw = formData.get("limiteAmarelo");
+  if (limiteRaw !== null) {
+    const limite = parseValor(String(limiteRaw));
+    if (!Number.isFinite(limite) || limite < 0) return;
+    settings.limiteAmarelo = limite;
+  }
+
+  db.settings = settings;
   await writeDb(db);
   revalidateAll();
 }

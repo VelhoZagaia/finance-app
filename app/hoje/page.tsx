@@ -1,6 +1,7 @@
 import { readDb } from "@/lib/db";
 import { todaySummary } from "@/lib/calc";
 import { brl, saldoClass, MESES_FULL } from "@/lib/data";
+import TipoIcon from "@/components/TipoIcon";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,10 @@ export default async function HojePage() {
             const sinal = m.tipo === "entrada" ? 1 : -1;
             return (
               <div className="today-row" key={i}>
-                <span className="desc">{m.descricao}</span>
+                <span className="desc" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <TipoIcon tipo={m.tipo} size={15} />
+                  {m.descricao}
+                </span>
                 <span className="val" style={{ color: sinal > 0 ? "var(--green)" : "var(--red)" }}>
                   {brl(sinal * m.valor)}
                 </span>

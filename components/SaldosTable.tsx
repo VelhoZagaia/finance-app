@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { brl, brlPlain, saldoClass } from "@/lib/data";
 import type { Recorrencia, TipoLancamento, TipoRecorrencia } from "@/lib/types";
-import { updateEntry, deleteOccurrence, deleteOccurrenceAndFuture } from "@/lib/actions";
+import { createEntry, updateEntry, deleteOccurrence, deleteOccurrenceAndFuture } from "@/lib/actions";
+import TipoIcon from "./TipoIcon";
 
 export interface CardData {
   id: string;
@@ -47,9 +48,11 @@ const chaveDetalhe = (iso: string, tipo: TipoLancamento) => `${iso}|${tipo}`;
 export default function SaldosTable({
   grupos,
   detalhes,
+  limite,
 }: {
   grupos: GrupoData[];
   detalhes: Record<string, CardData[]>;
+  limite: number;
 }) {
   const [celula, setCelula] = useState<{ iso: string; tipo: TipoLancamento } | null>(null);
 
@@ -61,11 +64,14 @@ export default function SaldosTable({
     <>
       <div className="card" style={{ padding: "12px 20px" }}>
         <table className="saldos">
-          <thead>
+          <thead className="saldos-sticky">
             <tr>
               <th>dia</th>
               {COLUNAS.map((c) => (
-                <th key={c.campo}>{c.rotulo}</th>
+                <th key={c.campo} className="th-icon">
+                  <TipoIcon tipo={c.tipo} size={14} />
+                  <span>{c.rotulo}</span>
+                </th>
               ))}
               <th>saldos</th>
             </tr>
@@ -76,6 +82,7 @@ export default function SaldosTable({
                 key={g.key}
                 grupo={g}
                 detalhes={detalhes}
+                limite={limite}
                 onAbrir={(iso, tipo) => setCelula({ iso, tipo })}
               />
             ))}
@@ -86,6 +93,7 @@ export default function SaldosTable({
       <Drawer
         aberto={celula !== null}
         iso={celula?.iso ?? ""}
+        tipo={celula?.tipo ?? "entrada"}
         tipoRotulo={tipoRotulo}
         total={totalCelula}
         cards={cards}
@@ -98,10 +106,12 @@ export default function SaldosTable({
 function Grupo({
   grupo,
   detalhes,
+  limite,
   onAbrir,
 }: {
   grupo: GrupoData;
   detalhes: Record<string, CardData[]>;
+  limite: number;
   onAbrir: (iso: string, tipo: TipoLancamento) => void;
 }) {
   return (
@@ -112,21 +122,19 @@ function Grupo({
           <td>{r.dia}</td>
           {COLUNAS.map((c) => {
             const valor = r[c.campo];
-            const temCards = (detalhes[chaveDetalhe(r.iso, c.tipo)]?.length ?? 0) > 0;
             const classe = c.campo === "entradas" ? "pos" : c.campo === "saidas" ? "neg" : "num";
-            if (!valor) return <td key={c.campo} className="num">—</td>;
             return (
               <td
                 key={c.campo}
-                className={`${classe} ${temCards ? "cell-click" : ""}`}
-                onClick={temCards ? () => onAbrir(r.iso, c.tipo) : undefined}
-                title={temCards ? "ver lançamentos" : undefined}
+                className={`${valor ? classe : "num"} cell-click`}
+                onClick={() => onAbrir(r.iso, c.tipo)}
+                title="ver lançamentos"
               >
-                {brl(valor)}
+                {valor ? brl(valor) : "—"}
               </td>
             );
           })}
-          <td className={saldoClass(r.saldo)}>{brl(r.saldo)}</td>
+          <td className={`saldo-col ${saldoClass(r.saldo, limite)}`}>{brl(r.saldo)}</td>
         </tr>
       ))}
       <tr className="total-row">
@@ -136,7 +144,7 @@ function Grupo({
         <td>{brl(grupo.total.diarios)}</td>
         <td>{brl(grupo.total.economias)}</td>
         <td>{brl(grupo.total.cartao)}</td>
-        <td className={saldoClass(grupo.total.saldo)}>{brl(grupo.total.saldo)}</td>
+        <td className={`saldo-col ${saldoClass(grupo.total.saldo, limite)}`}>{brl(grupo.total.saldo)}</td>
       </tr>
     </>
   );
@@ -145,6 +153,7 @@ function Grupo({
 function Drawer({
   aberto,
   iso,
+  tipo,
   tipoRotulo,
   total,
   cards,
@@ -152,11 +161,19 @@ function Drawer({
 }: {
   aberto: boolean;
   iso: string;
+  tipo: TipoLancamento;
   tipoRotulo: string;
   total: number;
   cards: CardData[];
   onFechar: () => void;
 }) {
+  const [criando, setCriando] = useState(false);
+
+  // fecha o editor de criação quando o drawer fecha
+  useEffect(() => {
+    if (!aberto) setCriando(false);
+  }, [aberto]);
+
   return (
     <>
       <div className={`drawer-backdrop ${aberto ? "show" : ""}`} onClick={onFechar} />
@@ -166,11 +183,26 @@ function Drawer({
             <div className="drawer-title">{iso.split("-").reverse().join("/")}</div>
             <div className="drawer-sub">{tipoRotulo} · {brl(total)}</div>
           </div>
-          <button className="btn-ghost" onClick={onFechar} aria-label="fechar">×</button>
+          <div className="drawer-head-actions">
+            <button
+              className="btn-add"
+              onClick={() => setCriando((v) => !v)}
+              aria-label="adicionar lançamento"
+              title="adicionar lançamento"
+            >
+              +
+            </button>
+            <button className="btn-ghost" onClick={onFechar} aria-label="fechar">×</button>
+          </div>
         </div>
 
         <div className="drawer-list">
-          {cards.length === 0 && <p className="muted">nenhum lançamento neste dia.</p>}
+          {criando && (
+            <CreateCard iso={iso} tipoInicial={tipo} onFechar={() => setCriando(false)} />
+          )}
+          {cards.length === 0 && !criando && (
+            <p className="muted">sem movimentações por aqui. toque no + para adicionar.</p>
+          )}
           {cards.map((c) => (
             <LaunchCard key={`${c.id}_${c.data}`} card={c} />
           ))}
@@ -220,7 +252,10 @@ function LaunchCard({ card }: { card: CardData }) {
         <>
           <div className="launch-card-head">
             <div className="launch-main">
-              <div className="launch-desc">{card.descricao}</div>
+              <div className="launch-desc">
+                <TipoIcon tipo={card.tipo} size={15} />
+                <span>{card.descricao}</span>
+              </div>
               <div className="launch-meta">
                 {card.tipo}{card.tag ? ` · ${card.tag}` : ""} · {resumeRecorrencia(card.recorrencia)}
               </div>
@@ -250,6 +285,116 @@ function LaunchCard({ card }: { card: CardData }) {
         <CardEditor card={card} onCancelar={() => setEditando(false)} />
       )}
     </div>
+  );
+}
+
+function CreateCard({
+  iso,
+  tipoInicial,
+  onFechar,
+}: {
+  iso: string;
+  tipoInicial: TipoLancamento;
+  onFechar: () => void;
+}) {
+  const [recTipo, setRecTipo] = useState<TipoRecorrencia>("unica");
+  const [fimTipo, setFimTipo] = useState("infinita");
+
+  return (
+    <form
+      action={async (fd) => {
+        await createEntry(fd);
+        onFechar();
+      }}
+      className="card-editor"
+    >
+      <div className="launch-card-head">
+        <div className="launch-desc">novo lançamento</div>
+        <button type="button" className="btn-ghost" onClick={onFechar} aria-label="cancelar">×</button>
+      </div>
+
+      <div className="form-row">
+        <label className="form-field">
+          <span>descrição</span>
+          <input name="descricao" placeholder="ex.: conta de água" required />
+        </label>
+        <label className="form-field">
+          <span>valor (R$)</span>
+          <input name="valor" inputMode="decimal" placeholder="0,00" required />
+        </label>
+      </div>
+
+      <div className="form-row">
+        <label className="form-field">
+          <span>tipo</span>
+          <select name="tipo" defaultValue={tipoInicial}>
+            {TIPOS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </select>
+        </label>
+        <label className="form-field">
+          <span>tag</span>
+          <input name="tag" />
+        </label>
+      </div>
+
+      <fieldset className="form-fieldset">
+        <legend>recorrência</legend>
+        <div className="form-row">
+          <label className="form-field">
+            <span>tipo</span>
+            <select name="recTipo" value={recTipo} onChange={(e) => setRecTipo(e.target.value as TipoRecorrencia)}>
+              {RECORRENCIAS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
+            </select>
+          </label>
+          <label className="form-field">
+            <span>a cada</span>
+            <input name="intervalo" type="number" min={1} defaultValue={1} />
+          </label>
+        </div>
+        <div className="form-row">
+          <label className="form-field">
+            <span>{recTipo === "unica" ? "data" : "1ª ocorrência"}</span>
+            <input name="inicio" type="date" defaultValue={iso} required />
+          </label>
+          {recTipo === "mensal" && (
+            <label className="form-field">
+              <span>dia do mês</span>
+              <input name="diaDoMes" type="number" min={1} max={31} defaultValue={Number(iso.slice(8, 10))} />
+            </label>
+          )}
+        </div>
+
+        {recTipo !== "unica" && (
+          <div className="form-row">
+            <label className="form-field">
+              <span>termina</span>
+              <select name="fimTipo" value={fimTipo} onChange={(e) => setFimTipo(e.target.value)}>
+                <option value="infinita">infinito</option>
+                <option value="parcelas">após N parcelas</option>
+                <option value="data">em uma data</option>
+              </select>
+            </label>
+            {fimTipo === "parcelas" && (
+              <label className="form-field">
+                <span>parcelas</span>
+                <input name="parcelas" type="number" min={1} defaultValue={12} />
+              </label>
+            )}
+            {fimTipo === "data" && (
+              <label className="form-field">
+                <span>data final</span>
+                <input name="fimData" type="date" />
+              </label>
+            )}
+          </div>
+        )}
+      </fieldset>
+
+      <div className="card-editor-actions">
+        <button type="submit" className="btn-primary">adicionar</button>
+        <button type="button" className="btn-link" onClick={onFechar}>cancelar</button>
+      </div>
+    </form>
   );
 }
 

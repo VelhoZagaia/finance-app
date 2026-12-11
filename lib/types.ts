@@ -32,6 +32,8 @@ export interface Entry {
 export interface Settings {
   saldoInicial: number; // saldo válido na `dataReferencia`
   dataReferencia: string; // ISO yyyy-mm-dd
+  fontSize: number; // tamanho base do texto (px)
+  limiteAmarelo: number; // positivos até este valor ficam amarelos; acima, verdes
 }
 
 export interface DB {

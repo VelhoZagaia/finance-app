@@ -189,9 +189,18 @@ export interface Ledger {
   saldoPorDia: Map<string, number>;
 }
 
-// Gera o ledger diário desde dataReferencia até `toISO` (inclusive).
-export function buildLedger(entries: Entry[], settings: Settings, toISO_: string): Ledger {
-  const from = settings.dataReferencia;
+// Gera o ledger diário até `toISO` (inclusive). Quando `fromISO_` é informado,
+// começa exatamente nele; o saldo de abertura é derivado da âncora em
+// dataReferencia (que abre o dia com saldoInicial), seja qual for o sentido.
+export function buildLedger(
+  entries: Entry[],
+  settings: Settings,
+  toISO_: string,
+  fromISO_?: string,
+): Ledger {
+  // dataReferencia pode vir em formato antigo (ex.: "2026-4-10"); canoniza p/ ISO.
+  const ref = toISO(parseISO(settings.dataReferencia));
+  const from = fromISO_ ? toISO(parseISO(fromISO_)) : ref;
   const start = parseISO(from);
   const end = parseISO(toISO_);
 
@@ -206,7 +215,30 @@ export function buildLedger(entries: Entry[], settings: Settings, toISO_: string
 
   const rows: Row[] = [];
   const saldoPorDia = new Map<string, number>();
+  const signed = (tipo: TipoLancamento, v: number) => (tipo === "entrada" ? v : -v);
+
+  // Âncora: começar em `from` significa "saldo de abertura em from". O saldo de
+  // abertura é derivado da âncora em dataReferencia (que abre com saldoInicial).
+  //  - from < ref: soma o efeito das ocorrências entre from e a véspera da referência
+  //    e subtrai de saldoInicial (saldo em `from` = saldoInicial − efeito do período).
+  //  - from > ref: soma o efeito entre a referência e a véspera de `from`.
+  //  - from === ref: saldoInicial.
   let saldo = settings.saldoInicial;
+  if (from < ref) {
+    for (const entry of entries) {
+      for (const oc of occurrencesOf(entry, from, shiftISO(ref, -1))) {
+        saldo -= signed(oc.tipo, oc.valor);
+      }
+    }
+  } else if (from > ref) {
+    for (const entry of entries) {
+      for (const oc of occurrencesOf(entry, ref, shiftISO(from, -1))) {
+        saldo += signed(oc.tipo, oc.valor);
+      }
+    }
+  }
+
+  // Saldo no início de `from`; percorremos os dias somando o movimento de cada um.
   for (let d = new Date(start); d.getTime() <= end.getTime(); d = addDays(d, 1)) {
     const iso = toISO(d);
     const row = emptyRow(d.getDate());
@@ -354,6 +386,6 @@ export function todaySummary(entries: Entry[], settings: Settings): {
 // Atalho: banco → ledger até uma data
 // ---------------------------------------------------------------------------
 
-export function ledgerFor(db: DB, toISO_: string): Ledger {
-  return buildLedger(db.entries, db.settings, toISO_);
+export function ledgerFor(db: DB, toISO_: string, fromISO_?: string): Ledger {
+  return buildLedger(db.entries, db.settings, toISO_, fromISO_);
 }

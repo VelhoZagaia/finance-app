@@ -3,6 +3,7 @@ import { readDb } from "@/lib/db";
 import { deleteEntry } from "@/lib/actions";
 import { brl } from "@/lib/data";
 import type { Entry } from "@/lib/types";
+import TipoIcon from "@/components/TipoIcon";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,10 @@ export default async function AdicionarPage() {
           return (
             <div key={e.id} className="entry-row">
               <div className="entry-main">
-                <div className="entry-desc">{e.descricao}</div>
+                <div className="entry-desc" style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                  <TipoIcon tipo={e.tipo} size={15} />
+                  {e.descricao}
+                </div>
                 <div className="entry-meta">
                   {e.tipo}{e.tag ? ` · ${e.tag}` : ""} · {descreveRecorrencia(e)}
                 </div>

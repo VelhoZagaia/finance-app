@@ -1,17 +1,108 @@
-import { readDb } from "@/lib/db";
-import { projectHorizonte, todayISO } from "@/lib/calc";
-import { k } from "@/lib/data";
+"use client";
+
+import { useState, useEffect } from "react";
+import { brl, k, saldoClass } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
-export default async function HorizontePage() {
-  const db = await readDb();
-  const hoje = todayISO();
-  const { meses, dias, matriz } = projectHorizonte(db.entries, db.settings, hoje, 12, 28);
+interface HorizonteData {
+  meses: string[];
+  dias: number[];
+  matriz: number[][];
+  hoje: string;
+  limite: number;
+}
+
+export default function HorizontePage() {
+  const [mesesProjecao, setMesesProjecao] = useState(12);
+  const [dados, setDados] = useState<HorizonteData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function carregar() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(`/api/horizonte?meses=${mesesProjecao}`);
+        if (!res.ok) throw new Error("Erro ao carregar projeção");
+        const data: HorizonteData = await res.json();
+        if (!cancelled) setDados(data);
+      } catch (err) {
+        if (!cancelled) setError("Falha ao carregar dados");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    carregar();
+    return () => { cancelled = true; };
+  }, [mesesProjecao]);
+
+  if (loading) return <div className="muted">Carregando...</div>;
+  if (error) return <div className="muted" style={{ color: "var(--red)" }}>{error}</div>;
+  if (!dados) return null;
+
+  const { meses, dias, matriz, hoje, limite } = dados;
+
+  // Analisar situação futura para mensagens de apoio
+  let mensagemApoio = "";
+  let classeMensagem = "muted";
+
+  let temNegativo = false;
+  let temPositivoAcimaLimite = false;
+  let primeiroNegativoMes = -1;
+  let mesesPositivos = 0;
+
+  for (let mi = 0; mi < meses.length; mi++) {
+    const ultimoDiaIdx = Math.min(dias.length - 1, 27);
+    const saldo = matriz[ultimoDiaIdx]?.[mi] ?? 0;
+
+    if (saldo < 0) {
+      temNegativo = true;
+      if (primeiroNegativoMes === -1) primeiroNegativoMes = mi;
+    }
+    if (saldo > limite) temPositivoAcimaLimite = true;
+    if (saldo > 0) mesesPositivos++;
+  }
+
+  if (temNegativo) {
+    const mesNome = meses[primeiroNegativoMes];
+    mensagemApoio = `⚠️ Alerta: saldo negativo projetado a partir de ${mesNome}.`;
+    classeMensagem = "negativo";
+  } else if (temPositivoAcimaLimite) {
+    mensagemApoio = `✅ Saldo saudável: positivo acima do limite por ${mesesPositivos} de ${meses.length} meses.`;
+    classeMensagem = "positivo";
+  } else {
+    mensagemApoio = `ℹ️ Saldo positivo, mas próximo do limite (amarelo) por ${mesesPositivos} de ${meses.length} meses.`;
+    classeMensagem = "atencao";
+  }
 
   return (
     <div>
-      <h1 className="page-title">horizonte de saldos</h1>
+      <div className="page-head" style={{ alignItems: "center", gap: 16 }}>
+        <h1 className="page-title" style={{ margin: 0 }}>horizonte de saldos</h1>
+        <div className="horizonte-slider" style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, maxWidth: 400 }}>
+          <label style={{ fontSize: 13, color: "var(--text-soft)", whiteSpace: "nowrap" }}>
+            meses à frente:
+          </label>
+          <input
+            type="range"
+            min="1"
+            max="600"
+            value={mesesProjecao}
+            onChange={(e) => setMesesProjecao(Number(e.target.value))}
+            style={{ flex: 1, accentColor: "var(--orange)" }}
+            aria-label="meses de projeção"
+          />
+          <span style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums", minWidth: 40, textAlign: "right" }}>
+            {mesesProjecao}
+          </span>
+        </div>
+      </div>
+
       <div className="horizonte-wrap">
         <table className="horizonte">
           <thead>
@@ -27,15 +118,20 @@ export default async function HorizontePage() {
               <tr key={d}>
                 <td>{d}</td>
                 {matriz[i].map((v, j) => (
-                  <td key={j} className={v > 0 ? "pos" : "zero"}>{k(v)}</td>
+                  <td key={j} className={saldoClass(v, limite)}>{k(v)}</td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>
-        projeção a partir de {hoje} · valores em milhares (K) · células verdes indicam saldo positivo.
+
+      <p className={`muted ${classeMensagem}`} style={{ marginTop: 16, fontSize: 12, fontWeight: 500 }}>
+        {mensagemApoio}
+      </p>
+
+      <p className="muted" style={{ marginTop: 8, fontSize: 11 }}>
+        projeção a partir de {hoje} · valores em milhares (K) · verde = saldo positivo acima de {brl(limite)}, amarelo = positivo até {brl(limite)}, vermelho = negativo, cinza = zero.
       </p>
     </div>
   );

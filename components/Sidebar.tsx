@@ -41,7 +41,7 @@ function Icon({ name }: { name: string }) {
 export default function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" style={{ overflowY: "auto" }}>
       <div className="sidebar-logo">f</div>
       {NAV.map((n) => (
         <Link
