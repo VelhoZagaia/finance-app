@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "settings": {
+    "fontSize": 22,
+    "limiteAmarelo": 600,
+    "saldoInicial": 0,
+    "dataReferencia": "2026-4-10"
+  },
+  "entries": [
+    {
+      "id": "lanc_1796950327826_poquy",
+      "descricao": "saldo inicial",
+      "valor": 300,
+      "tipo": "entrada",
+      "tag": "salário",
+      "recorrencia": {
+        "tipo": "unica",
+        "intervalo": 1,
+        "inicio": "2026-12-10",
+        "fim": {
+          "tipo": "infinita"
+        }
+      }
+    },
+    {
+      "id": "lanc_1796950382096_k5a2q",
+      "descricao": "agua e luz",
+      "valor": 1000,
+      "tipo": "saida",
+      "tag": "boletos",
+      "recorrencia": {
+        "tipo": "mensal",
+        "intervalo": 1,
+        "inicio": "2026-12-11",
+        "fim": {
+          "tipo": "infinita"
+        },
+        "diaDoMes": 11
+      }
+    },
+    {
+      "id": "lanc_1796989854192_rjfro",
+      "descricao": "lucro",
+      "valor": 200,
+      "tipo": "entrada",
+      "recorrencia": {
+        "tipo": "diaria",
+        "intervalo": 3,
+        "inicio": "2026-12-11",
+        "fim": {
+          "tipo": "infinita"
+        }
+      }
+    },
+    {
+      "id": "lanc_1796991162234_ugonv",
+      "descricao": "lucro",
+      "valor": 1850.59,
+      "tipo": "entrada",
+      "recorrencia": {
+        "tipo": "unica",
+        "intervalo": 1,
+        "inicio": "2026-10-01",
+        "fim": {
+          "tipo": "infinita"
+        }
+      }
+    },
+    {
+      "id": "lanc_1796998210002_6mhcv",
+      "descricao": "entrada",
+      "valor": 1,
+      "tipo": "entrada",
+      "tag": "salário",
+      "recorrencia": {
+        "tipo": "diaria",
+        "intervalo": 1,
+        "inicio": "2026-12-01",
+        "fim": {
+          "tipo": "infinita"
+        }
+      }
+    }
+  ]
+}

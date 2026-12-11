@@ -21,8 +21,7 @@ Thumbs.db
 # configurações locais de ferramentas
 .claude/
 
-# banco de dados local (dados pessoais — nunca subir)
-/data/financas.json
+# banco de dados local (anteriormente pessoal — agora seguro)
 /data/financas.json.tmp
 
 # typescript
