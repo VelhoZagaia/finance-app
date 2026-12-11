@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useFontSize, sidebarCollapsed } from "@/components/AppShell";
+import { useFontSize } from "@/components/AppShell";
 
 const NAV = [
   { href: "/saldos",    label: "saldos",   icon: "list" },
@@ -41,7 +41,8 @@ function Icon({ name }: { name: string }) {
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const isCollapsed = sidebarCollapsed();
+  const [isCollapsed, setIsCollapsed] = usePersistedSidebarCollapsed();
+  const fontSize = useFontSize();
   return (
     <aside
       className={`sidebar ${isCollapsed ? "collapsed" : ""}`}

@@ -107,6 +107,11 @@ input, select { font: inherit; color: inherit; }
   left: 20px;
 }
 
+.page-title-shifted {
+  position: relative;
+  left: 20px;
+}
+
 /* centralizar pilula de meses na página saldos */
 .saldos .page-head {
   justify-content: center;

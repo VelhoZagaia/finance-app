@@ -1,10 +1,25 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 
 const FontContext = createContext<(px: number) => void>(() => {});
-
 export const useFontSize = () => useContext(FontContext);
+
+/* Hook para persistir estado da sidebar no localStorage */
+export function usePersistedSidebarCollapsed() {
+  const [collapsed, setCollapsed] = useState(() => {
+    const stored = typeof window !== "undefined" ? localStorage.getItem("sidebarCollapsed") : null;
+    return stored ? stored === "true" : false;
+  });
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("sidebarCollapsed", collapsed.toString());
+    }
+  }, [collapsed]);
+
+  return [collapsed, setCollapsed];
+}
 
 export default function AppShell({
   fontSize,
@@ -14,7 +29,7 @@ export default function AppShell({
   children: React.ReactNode;
 }) {
   const [fs, setFs] = useState(fontSize);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = usePersistedSidebarCollapsed();
 
   const zoom = fs / 14;
   return (
@@ -48,7 +63,7 @@ export default function AppShell({
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <line x1={6} y1={15} x2={21} y2={15}></line>
+            <line x1={6} y1={15} x2={21} y2={9}></line>
             <line x1={6} y1={9} x2={21} y2={9}></line>
             <line x1={6} y1={21} x2={21} y2={21}></line>
           </svg>}
