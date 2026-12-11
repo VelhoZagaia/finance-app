@@ -22,7 +22,6 @@ Aplicativo pessoal de finanças construído com Next.js (App Router) + React 19 
 
 ### 3. Sidebar
 - Navegação principal (saldos, totais, tags, menu) e acessos rápidos (adicionar, ir pra hoje, horizonte).
-- Possui **rolagem vertical**, então ao aumentar o tamanho da fonte os itens continuam visíveis através de scroll.
 
 ### 4. Configurações (`/configuracoes`)
 - Tamanho da fonte (slider 11–24 px, com preview imediato).
