@@ -1,25 +1,63 @@
-export default function AdicionarPage() {
-  const cats = [
-    { cls: "in",  letter: "✓", name: "entrada",            ex: "salário, comissão, vales" },
-    { cls: "out", letter: "↗", name: "saída",               ex: "gastos fixos, boletos, aluguel" },
-    { cls: "di",  letter: "D", name: "diário",              ex: "gastos variáveis, compras" },
-    { cls: "ec",  letter: "E", name: "economia",            ex: "reserva, investimento" },
-    { cls: "cc",  letter: "C", name: "gastos com cartão",   ex: "gastos ou total da fatura" },
-  ];
+import EntryForm from "@/components/EntryForm";
+import { readDb } from "@/lib/db";
+import { deleteEntry } from "@/lib/actions";
+import { brl } from "@/lib/data";
+import type { Entry } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+function descreveRecorrencia(e: Entry): string {
+  const r = e.recorrencia;
+  const nome =
+    r.tipo === "unica" ? "única" :
+    r.tipo === "diaria" ? `diária${r.intervalo > 1 ? ` (a cada ${r.intervalo}d)` : ""}` :
+    r.tipo === "semanal" ? `semanal${r.intervalo > 1 ? ` (a cada ${r.intervalo}s)` : ""}` :
+    r.tipo === "mensal" ? `mensal${r.intervalo > 1 ? ` (a cada ${r.intervalo}m)` : ""}` :
+    `anual${r.intervalo > 1 ? ` (a cada ${r.intervalo}a)` : ""}`;
+  const inicio = r.inicio.split("-").reverse().join("/");
+  const fim =
+    r.fim.tipo === "parcelas" ? ` · ${r.fim.parcelas}x` :
+    r.fim.tipo === "data" ? ` · até ${r.fim.data.split("-").reverse().join("/")}` :
+    "";
+  return `${nome} · desde ${inicio}${fim}`;
+}
+
+export default async function AdicionarPage() {
+  const db = await readDb();
+  const entries = [...db.entries].reverse();
+
   return (
     <div>
       <h1 className="page-title">adicionar</h1>
-      <div className="add-list">
-        {cats.map((c) => (
-          <div className="add-cat" key={c.name}>
-            <div className={`ico ${c.cls}`}>{c.letter}</div>
-            <div className="body">
-              <div className="name">{c.name}</div>
-              <div className="ex">{c.ex}</div>
+
+      <EntryForm />
+
+      <h2 style={{ fontSize: 13, color: "var(--text-soft)", textTransform: "uppercase", letterSpacing: "0.04em", margin: "32px 0 12px" }}>
+        lançamentos ({entries.length})
+      </h2>
+
+      <div className="card" style={{ padding: "4px 20px" }}>
+        {entries.length === 0 && <p className="muted" style={{ padding: 16 }}>nenhum lançamento.</p>}
+        {entries.map((e) => {
+          const sinal = e.tipo === "entrada" ? 1 : -1;
+          return (
+            <div key={e.id} className="entry-row">
+              <div className="entry-main">
+                <div className="entry-desc">{e.descricao}</div>
+                <div className="entry-meta">
+                  {e.tipo}{e.tag ? ` · ${e.tag}` : ""} · {descreveRecorrencia(e)}
+                </div>
+              </div>
+              <div className="entry-val" style={{ color: sinal > 0 ? "var(--green)" : "var(--red)" }}>
+                {brl(sinal * e.valor)}
+              </div>
+              <form action={deleteEntry}>
+                <input type="hidden" name="id" value={e.id} />
+                <button type="submit" className="btn-danger" title="excluir">×</button>
+              </form>
             </div>
-            <span style={{ marginLeft: "auto", color: "var(--text-muted)" }}>›</span>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

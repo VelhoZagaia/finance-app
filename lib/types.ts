@@ -1,0 +1,41 @@
+// Tipos de domínio do banco de dados local (data/financas.json).
+// Este arquivo não importa nada de Node, então pode ser usado no client e no server.
+
+export type TipoLancamento = "entrada" | "saida" | "diario" | "economia" | "cartao";
+
+export type TipoRecorrencia = "unica" | "diaria" | "semanal" | "mensal" | "anual";
+
+export type FimRecorrencia =
+  | { tipo: "infinita" }
+  | { tipo: "parcelas"; parcelas: number }
+  | { tipo: "data"; data: string }; // ISO yyyy-mm-dd
+
+export interface Recorrencia {
+  tipo: TipoRecorrencia;
+  intervalo: number; // a cada N períodos
+  inicio: string; // ISO yyyy-mm-dd, 1ª ocorrência
+  diaDoMes?: number; // mensal (1-31) — deriva de `inicio` se ausente
+  fim: FimRecorrencia;
+  // Datas (ISO) de ocorrências pontuais removidas ("excluir só este").
+  excecoes?: string[];
+}
+
+export interface Entry {
+  id: string;
+  descricao: string;
+  valor: number; // sempre positivo; o sinal vem do `tipo`
+  tipo: TipoLancamento;
+  tag?: string;
+  recorrencia: Recorrencia;
+}
+
+export interface Settings {
+  saldoInicial: number; // saldo válido na `dataReferencia`
+  dataReferencia: string; // ISO yyyy-mm-dd
+}
+
+export interface DB {
+  version: number;
+  settings: Settings;
+  entries: Entry[];
+}

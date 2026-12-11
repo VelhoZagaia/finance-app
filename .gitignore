@@ -21,6 +21,10 @@ Thumbs.db
 # configurações locais de ferramentas
 .claude/
 
+# banco de dados local (dados pessoais — nunca subir)
+/data/financas.json
+/data/financas.json.tmp
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

@@ -1,7 +1,14 @@
-import { HORIZONTE, k } from "@/lib/data";
+import { readDb } from "@/lib/db";
+import { projectHorizonte, todayISO } from "@/lib/calc";
+import { k } from "@/lib/data";
 
-export default function HorizontePage() {
-  const { meses, dias, matriz } = HORIZONTE;
+export const dynamic = "force-dynamic";
+
+export default async function HorizontePage() {
+  const db = await readDb();
+  const hoje = todayISO();
+  const { meses, dias, matriz } = projectHorizonte(db.entries, db.settings, hoje, 12, 28);
+
   return (
     <div>
       <h1 className="page-title">horizonte de saldos</h1>
@@ -28,7 +35,7 @@ export default function HorizontePage() {
         </table>
       </div>
       <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>
-        valores em milhares (K). células verdes indicam saldo positivo.
+        projeção a partir de {hoje} · valores em milhares (K) · células verdes indicam saldo positivo.
       </p>
     </div>
   );

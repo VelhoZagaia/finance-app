@@ -1,68 +1,72 @@
-import { SALDOS_RECENT, brl, saldoClass, MESES } from "@/lib/data";
+import { readDb } from "@/lib/db";
+import { ledgerFor, groupByMonth, occurrencesOf, todayISO, toISO } from "@/lib/calc";
+import { brl, MESES } from "@/lib/data";
+import type { TipoLancamento } from "@/lib/types";
+import SaldosTable, { type CardData, type GrupoData } from "@/components/SaldosTable";
 
-export default function SaldosPage() {
+export const dynamic = "force-dynamic";
+
+// Saldo até o fim do mês atual e dos 2 meses anteriores.
+function fimDoMesAtualISO(): string {
+  const hoje = new Date();
+  return toISO(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0));
+}
+
+export default async function SaldosPage() {
+  const db = await readDb();
+  const hoje = new Date();
+  const to = fimDoMesAtualISO();
+  const ledger = ledgerFor(db, to);
+
+  // últimos 3 meses (incluindo o atual)
+  const all = groupByMonth(ledger);
+  const corte = new Date(hoje.getFullYear(), hoje.getMonth() - 2, 1);
+  const meses = all.filter(
+    (m) => new Date(m.ano, m.mes, 1).getTime() >= corte.getTime(),
+  );
+
+  // Detalhes por dia+tipo (para o drawer): todas as ocorrências do período.
+  const detalhes: Record<string, CardData[]> = {};
+  for (const entry of db.entries) {
+    for (const oc of occurrencesOf(entry, ledger.from, ledger.to)) {
+      const chave = `${oc.data}|${oc.tipo}`;
+      (detalhes[chave] ??= []).push({
+        id: oc.entryId,
+        data: oc.data,
+        tipo: oc.tipo as TipoLancamento,
+        descricao: oc.descricao,
+        valor: oc.valor,
+        tag: oc.tag,
+        recorrencia: oc.recorrencia,
+      });
+    }
+  }
+
+  // Cada linha precisa do ISO; groupByMonth só entrega o dia, então reconstruímos.
+  const grupos: GrupoData[] = meses.map((m) => ({
+    key: `${m.ano}-${m.mes}`,
+    mesLabel: `${MESES[m.mes]}/${String(m.ano).slice(2)}`,
+    rows: m.rows.map((r) => ({
+      ...r,
+      iso: toISO(new Date(m.ano, m.mes, r.dia)),
+    })),
+    total: m.total,
+  }));
+
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
         <h1 className="page-title" style={{ margin: 0 }}>saldos</h1>
-        <button className="range-pill">jan/2026 – dez/2026 <span style={{ color: "var(--text-muted)" }}>▾</span></button>
+        <span className="range-pill">
+          {MESES[meses[0]?.mes ?? hoje.getMonth()]}/{meses[0]?.ano ?? hoje.getFullYear()} – {MESES[hoje.getMonth()]}/{hoje.getFullYear()}
+        </span>
       </div>
 
-      <div className="card" style={{ padding: "12px 20px" }}>
-        <table className="saldos">
-          <thead>
-            <tr>
-              <th>dia</th>
-              <th>entradas</th>
-              <th>saídas</th>
-              <th>diários</th>
-              <th>economias</th>
-              <th>cartão</th>
-              <th>saldos</th>
-            </tr>
-          </thead>
-          <tbody>
-            {SALDOS_RECENT.map((m) => (
-              <SaldosGroup key={`${m.ano}-${m.mes}`} mesLabel={`${MESES[m.mes]}/${String(m.ano).slice(2)}`} rows={m.rows} total={m.total} />
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <SaldosTable grupos={grupos} detalhes={detalhes} />
+
+      <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>
+        clique em um valor para ver, editar ou excluir os lançamentos do dia · saldo inicial {brl(db.settings.saldoInicial)} a partir de {db.settings.dataReferencia} · hoje: {todayISO()}
+      </p>
     </div>
-  );
-}
-
-function SaldosGroup({ mesLabel, rows, total }: {
-  mesLabel: string;
-  rows: { dia: number; entradas: number; saidas: number; diarios: number; economias: number; cartao: number; saldo: number }[];
-  total: { entradas: number; saidas: number; diarios: number; economias: number; cartao: number; saldo: number };
-}) {
-  return (
-    <>
-      <tr className="month-head"><td colSpan={7}>{mesLabel}</td></tr>
-      {rows.map((r) => {
-        const cls = saldoClass(r.saldo);
-        return (
-          <tr key={r.dia}>
-            <td>{r.dia}</td>
-            <td className={r.entradas ? "pos" : "num"}>{r.entradas ? brl(r.entradas) : "—"}</td>
-            <td className={r.saidas ? "neg" : "num"}>{r.saidas ? brl(r.saidas) : "—"}</td>
-            <td className={r.diarios ? "num" : "num"}>{r.diarios ? brl(r.diarios) : "—"}</td>
-            <td className={r.economias ? "num" : "num"}>{r.economias ? brl(r.economias) : "—"}</td>
-            <td className={r.cartao ? "num" : "num"}>{r.cartao ? brl(r.cartao) : "—"}</td>
-            <td className={cls}>{brl(r.saldo)}</td>
-          </tr>
-        );
-      })}
-      <tr className="total-row">
-        <td>total</td>
-        <td className="pos">{brl(total.entradas)}</td>
-        <td className="neg">{brl(total.saidas)}</td>
-        <td>{brl(total.diarios)}</td>
-        <td>{brl(total.economias)}</td>
-        <td>{brl(total.cartao)}</td>
-        <td className={saldoClass(total.saldo)}>{brl(total.saldo)}</td>
-      </tr>
-    </>
   );
 }
