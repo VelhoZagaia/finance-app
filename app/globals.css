@@ -470,7 +470,6 @@ table.horizonte td.num { background: var(--bg-muted); color: var(--text-muted); 
 .horizonte-wrap table.horizonte {
   display: block; /* permitir scroll individual */
   width: auto; /* largura automática quando block */
-}
   table-layout: fixed;
   width: 100%;
   border-collapse: collapse;
