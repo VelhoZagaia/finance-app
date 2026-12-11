@@ -377,6 +377,16 @@ table.horizonte th:not(:first-child), table.horizonte td:not(:first-child) { wid
 table.horizonte th:first-child, table.horizonte td:first-child { width: 30px; }
 table.horizonte { transition: transform 0.3s ease; }
 
+/* coluna "dia" fixa (sticky) — não move com o translate horizontal */
+.day-column {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: var(--bg);
+  border-right: 2px solid var(--border-soft);
+}
+.day-column + .horizonte-col { /* garante separação visual */ }
+
 /* configurações */
 .settings-wrap { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }
 .settings-card {

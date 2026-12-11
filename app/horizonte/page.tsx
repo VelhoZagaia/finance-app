@@ -103,28 +103,31 @@ export default function HorizontePage() {
 
   return (
     <div>
-      <div className="page-head" style={{ alignItems: "center", gap: 16 }}>
+      {/* Header sticky */}
+      <div className="page-header" style={{ display: "flex", alignItems: "center", gap: 16, position: "sticky", top: 0, zIndex: 10, background: "var(--bg)", padding: "0 16px", borderBottom: "1px solid var(--border-soft)" }}>
         <h1 className="page-title" style={{ margin: 0 }}>horizonte de saldos</h1>
-        <div className="horizonte-slider" style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, maxWidth: 400 }}>
-          <label style={{ fontSize: 13, color: "var(--text-soft)", whiteSpace: "nowrap" }}>
-            meses à frente:
-          </label>
-          <input
-            type="range"
-            min="1"
-            max="600"
-            value={mesesProjecao}
-            onChange={(e) => {
-              setMesesProjecao(Number(e.target.value));
-              setDeslocamento(0); // reseta o deslocamento ao mudar a projeção
-            }}
-            style={{ flex: 1, accentColor: "var(--orange)" }}
-            aria-label="meses de projeção"
-          />
-          <span style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums", minWidth: 40, textAlign: "right" }}>
-            {mesesProjecao}
-          </span>
-        </div>
+      </div>
+
+      {/* Slider abaixo do header */}
+      <div className="horizonte-slider-container" style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, maxWidth: 400, marginTop: 8 }}>
+        <label style={{ fontSize: 13, color: "var(--text-soft)", whiteSpace: "nowrap" }}>
+          meses à frente:
+        </label>
+        <input
+          type="range"
+          min="1"
+          max="600"
+          value={mesesProjecao}
+          onChange={(e) => {
+            setMesesProjecao(Number(e.target.value));
+            setDeslocamento(0); // reseta o deslocamento ao mudar a projeção
+          }}
+          style={{ flex: 1, accentColor: "var(--orange)" }}
+          aria-label="meses de projeção"
+        />
+        <span style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums", minWidth: 40, textAlign: "right" }}>
+          {mesesProjecao}
+        </span>
       </div>
 
       {/* Navegação horizontal: setas acima da tabela */}
@@ -236,7 +239,7 @@ export default function HorizontePage() {
         <table className="horizonte" style={{ transform: `translateX(${-deslocAtual * COL_W}px)`, transition: "transform 0.3s ease" }}>
           <thead>
             <tr>
-              <th>dia</th>
+              <th className="day-column">dia</th>
               {meses.map((m, mi) => (
                 <th key={m} className="horizonte-col" style={{ opacity: colunaAtiva(mi) ? 1 : 0, transition: "opacity 0.3s ease" }}>{m}</th>
               ))}
@@ -245,7 +248,7 @@ export default function HorizontePage() {
           <tbody>
             {dias.map((d, i) => (
               <tr key={d}>
-                <td>{d}</td>
+                <td className="day-column">{d}</td>
                 {matriz[i].map((v, mi) => (
                   <td key={mi} className={`${saldoClass(v, limite)} horizonte-col`} style={{ opacity: colunaAtiva(mi) ? 1 : 0, transition: "opacity 0.3s ease" }}>
                     {k(v)}
