@@ -338,7 +338,7 @@ table.saldos tr.total-row td {
 .add-cat .body .name { font-weight: 600; font-size: 15px; }
 .add-cat .body .ex  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-.horizonte-wrap { overflow-x: auto; }
+.horizonte-wrap { overflow-x: hidden; }
 table.horizonte {
   border-collapse: collapse;
   font-size: 11px;

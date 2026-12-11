@@ -18,6 +18,10 @@ export default function HorizontePage() {
   const [dados, setDados] = useState<HorizonteData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // índice do primeiro mês visível na tabela (deslocamento horizontal)
+  const [deslocamento, setDeslocamento] = useState(0);
+
+  const COLUNAS_VISIVEIS = 12;
 
   useEffect(() => {
     let cancelled = false;
@@ -47,7 +51,19 @@ export default function HorizontePage() {
 
   const { meses, dias, matriz, hoje, limite } = dados;
 
-  // Analisar situação futura para mensagens de apoio
+  // Limitar o deslocamento para não ultrapassar o número de meses
+  const deslocamentoMax = Math.max(0, meses.length - COLUNAS_VISIVEIS);
+  const deslocAtual = Math.min(deslocamento, deslocamentoMax);
+
+  // Meses visíveis dentro da janela de 12 colunas
+  const mesesVisiveis = meses.slice(deslocAtual, deslocAtual + COLUNAS_VISIVEIS);
+
+  // Avançar deslocamento (com clamp no máximo)
+  const avancar = (n: number) => {
+    setDeslocamento((prev) => Math.min(Math.max(prev + n, 0), deslocamentoMax));
+  };
+
+  // Analisar situação futura para mensagens de apoio (usa todos os meses projetados)
   let mensagemApoio = "";
   let classeMensagem = "muted";
 
@@ -93,7 +109,10 @@ export default function HorizontePage() {
             min="1"
             max="600"
             value={mesesProjecao}
-            onChange={(e) => setMesesProjecao(Number(e.target.value))}
+            onChange={(e) => {
+              setMesesProjecao(Number(e.target.value));
+              setDeslocamento(0); // reseta o deslocamento ao mudar a projeção
+            }}
             style={{ flex: 1, accentColor: "var(--orange)" }}
             aria-label="meses de projeção"
           />
@@ -103,12 +122,117 @@ export default function HorizontePage() {
         </div>
       </div>
 
+      {/* Navegação horizontal: setas acima da tabela */}
+      {meses.length > COLUNAS_VISIVEIS && (
+        <div className="horizonte-navegacao" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, marginTop: 8 }}>
+          <button
+            onClick={() => avancar(-1)}
+            disabled={deslocAtual <= 0}
+            aria-label="voltar 1 mês"
+            style={{
+              padding: "6px 10px",
+              fontSize: 13,
+              cursor: deslocAtual <= 0 ? "not-allowed" : "pointer",
+              opacity: deslocAtual <= 0 ? 0.4 : 1,
+              border: "1px solid var(--border)",
+              background: deslocAtual <= 0 ? "var(--bg-muted)" : "var(--bg)",
+              borderRadius: 6,
+            }}
+          >
+            −1
+          </button>
+          <button
+            onClick={() => avancar(-5)}
+            disabled={deslocAtual <= 0}
+            aria-label="voltar 5 meses"
+            style={{
+              padding: "6px 10px",
+              fontSize: 13,
+              cursor: deslocAtual <= 0 ? "not-allowed" : "pointer",
+              opacity: deslocAtual <= 0 ? 0.4 : 1,
+              border: "1px solid var(--border)",
+              background: deslocAtual <= 0 ? "var(--bg-muted)" : "var(--bg)",
+              borderRadius: 6,
+            }}
+          >
+            −5
+          </button>
+          <button
+            onClick={() => avancar(-10)}
+            disabled={deslocAtual <= 0}
+            aria-label="voltar 10 meses"
+            style={{
+              padding: "6px 10px",
+              fontSize: 13,
+              cursor: deslocAtual <= 0 ? "not-allowed" : "pointer",
+              opacity: deslocAtual <= 0 ? 0.4 : 1,
+              border: "1px solid var(--border)",
+              background: deslocAtual <= 0 ? "var(--bg-muted)" : "var(--bg)",
+              borderRadius: 6,
+            }}
+          >
+            −10
+          </button>
+          <span style={{ fontSize: 12, color: "var(--text-soft)", minWidth: 140, textAlign: "center" }}>
+            mostrando {deslocAtual + 1} a {Math.min(deslocAtual + COLUNAS_VISIVEIS, meses.length)} de {meses.length} meses
+          </span>
+          <button
+            onClick={() => avancar(10)}
+            disabled={deslocAtual >= deslocamentoMax}
+            aria-label="avançar 10 meses"
+            style={{
+              padding: "6px 10px",
+              fontSize: 13,
+              cursor: deslocAtual >= deslocamentoMax ? "not-allowed" : "pointer",
+              opacity: deslocAtual >= deslocamentoMax ? 0.4 : 1,
+              border: "1px solid var(--border)",
+              background: deslocAtual >= deslocamentoMax ? "var(--bg-muted)" : "var(--bg)",
+              borderRadius: 6,
+            }}
+          >
+            +10
+          </button>
+          <button
+            onClick={() => avancar(5)}
+            disabled={deslocAtual >= deslocamentoMax}
+            aria-label="avançar 5 meses"
+            style={{
+              padding: "6px 10px",
+              fontSize: 13,
+              cursor: deslocAtual >= deslocamentoMax ? "not-allowed" : "pointer",
+              opacity: deslocAtual >= deslocamentoMax ? 0.4 : 1,
+              border: "1px solid var(--border)",
+              background: deslocAtual >= deslocamentoMax ? "var(--bg-muted)" : "var(--bg)",
+              borderRadius: 6,
+            }}
+          >
+            +5
+          </button>
+          <button
+            onClick={() => avancar(1)}
+            disabled={deslocAtual >= deslocamentoMax}
+            aria-label="avançar 1 mês"
+            style={{
+              padding: "6px 10px",
+              fontSize: 13,
+              cursor: deslocAtual >= deslocamentoMax ? "not-allowed" : "pointer",
+              opacity: deslocAtual >= deslocamentoMax ? 0.4 : 1,
+              border: "1px solid var(--border)",
+              background: deslocAtual >= deslocamentoMax ? "var(--bg-muted)" : "var(--bg)",
+              borderRadius: 6,
+            }}
+          >
+            +1
+          </button>
+        </div>
+      )}
+
       <div className="horizonte-wrap">
         <table className="horizonte">
           <thead>
             <tr>
               <th>dia</th>
-              {meses.map((m) => (
+              {mesesVisiveis.map((m) => (
                 <th key={m}>{m}</th>
               ))}
             </tr>
@@ -117,9 +241,13 @@ export default function HorizontePage() {
             {dias.map((d, i) => (
               <tr key={d}>
                 <td>{d}</td>
-                {matriz[i].map((v, j) => (
-                  <td key={j} className={saldoClass(v, limite)}>{k(v)}</td>
-                ))}
+                {matriz[i]
+                  .slice(deslocAtual, deslocAtual + COLUNAS_VISIVEIS)
+                  .map((v, j) => (
+                    <td key={j} className={saldoClass(v, limite)}>
+                      {k(v)}
+                    </td>
+                  ))}
               </tr>
             ))}
           </tbody>
