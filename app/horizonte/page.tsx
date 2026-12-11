@@ -146,7 +146,7 @@ export default function HorizontePage() {
         <table className="horizonte">
           <thead>
             <tr>
-              <th className="day-column">dia</th>
+              <th className="day-column-sticky">dia</th>
               {meses.map((m, mi) => (
                 <th
                   key={m}
