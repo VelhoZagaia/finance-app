@@ -466,6 +466,7 @@ table.horizonte td.num { background: var(--bg-muted); color: var(--text-muted); 
   overflow-y: auto;
   /* criar contexto de rolagem para sticky vertical do thead */
   display: block; /* garantir contexto de bloco */
+  position: relative; /* contexto para thead sticky */
 }
 .horizonte-wrap table.horizonte {
   display: block; /* permitir scroll individual */
@@ -476,7 +477,7 @@ table.horizonte td.num { background: var(--bg-muted); color: var(--text-muted); 
 }
 .horizonte-wrap thead {
   position: sticky;
-  top: 152px; /* header(48) + slider(56) + nav(48) aprox */
+  top: 140px; /* cola após header(48) + slider(56) + nav(36) aprox */
   z-index: 25;
   background: var(--bg);
 }
