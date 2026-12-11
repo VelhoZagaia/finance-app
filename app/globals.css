@@ -469,15 +469,13 @@ table.horizonte td.num { background: var(--bg-muted); color: var(--text-muted); 
   position: relative; /* contexto para thead sticky */
 }
 .horizonte-wrap table.horizonte {
-  display: block; /* permitir scroll individual */
-  width: auto; /* largura automática quando block */
-  table-layout: fixed;
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
 }
 .horizonte-wrap thead {
   position: sticky;
-  top: 140px; /* cola após header(48) + slider(56) + nav(36) aprox */
+  top: 0; /* cola no topo da tabela */
   z-index: 25;
   background: var(--bg);
 }
