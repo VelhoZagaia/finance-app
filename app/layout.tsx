@@ -13,10 +13,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="pt-BR">
       <body>
-        <AppShell fontSize={db.settings.fontSize}>
+        <div className="app">
           <Sidebar />
-          <main className="main">{children}</main>
-        </AppShell>
+          <AppShell fontSize={db.settings.fontSize}>{children}</AppShell>
+        </div>
       </body>
     </html>
   );

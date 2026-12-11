@@ -42,6 +42,9 @@ input, select { font: inherit; color: inherit; }
 
 .app { display: flex; min-height: 100vh; }
 
+/* zoom aplicado apenas ao conteúdo das páginas; sidebar fica fora (travada em 14px) */
+.zoom-wrap { flex: 1; min-width: 0; }
+
 .sidebar {
   width: 240px;
   background: var(--bg);
@@ -52,7 +55,7 @@ input, select { font: inherit; color: inherit; }
   gap: 4px;
   position: sticky;
   top: 0;
-  height: calc(100vh / var(--zoom, 1));
+  height: 100vh;
   flex-shrink: 0;
 }
 
