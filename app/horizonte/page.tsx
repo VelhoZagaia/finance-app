@@ -58,6 +58,11 @@ export default function HorizontePage() {
   // Meses visíveis dentro da janela de 12 colunas
   const mesesVisiveis = meses.slice(deslocAtual, deslocAtual + COLUNAS_VISIVEIS);
 
+  // Largura fixa de uma coluna de mês (em px) para o deslocamento animado
+  const COL_W = 64;
+  // coluna está dentro da janela visível?
+  const colunaAtiva = (mi: number) => mi >= deslocAtual && mi < deslocAtual + COLUNAS_VISIVEIS;
+
   // Avançar deslocamento (com clamp no máximo)
   const avancar = (n: number) => {
     setDeslocamento((prev) => Math.min(Math.max(prev + n, 0), deslocamentoMax));
@@ -228,12 +233,12 @@ export default function HorizontePage() {
       )}
 
       <div className="horizonte-wrap">
-        <table className="horizonte">
+        <table className="horizonte" style={{ transform: `translateX(${-deslocAtual * COL_W}px)`, transition: "transform 0.3s ease" }}>
           <thead>
             <tr>
               <th>dia</th>
-              {mesesVisiveis.map((m) => (
-                <th key={m}>{m}</th>
+              {meses.map((m, mi) => (
+                <th key={m} className="horizonte-col" style={{ opacity: colunaAtiva(mi) ? 1 : 0, transition: "opacity 0.3s ease" }}>{m}</th>
               ))}
             </tr>
           </thead>
@@ -241,13 +246,11 @@ export default function HorizontePage() {
             {dias.map((d, i) => (
               <tr key={d}>
                 <td>{d}</td>
-                {matriz[i]
-                  .slice(deslocAtual, deslocAtual + COLUNAS_VISIVEIS)
-                  .map((v, j) => (
-                    <td key={j} className={saldoClass(v, limite)}>
-                      {k(v)}
-                    </td>
-                  ))}
+                {matriz[i].map((v, mi) => (
+                  <td key={mi} className={`${saldoClass(v, limite)} horizonte-col`} style={{ opacity: colunaAtiva(mi) ? 1 : 0, transition: "opacity 0.3s ease" }}>
+                    {k(v)}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

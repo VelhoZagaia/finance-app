@@ -369,6 +369,14 @@ table.horizonte td.pos-low { background: var(--yellow-soft); color: var(--yellow
 table.horizonte td.neg { background: #fdecec; color: var(--red); font-weight: 600; }
 table.horizonte td.num { background: var(--bg-muted); color: var(--text-muted); }
 
+/* horizonte: colunas de mês com largura fixa (anima deslize + fade) */
+.horizonte-wrap { overflow-x: hidden; }
+.horizonte-wrap table.horizonte { table-layout: fixed; }
+.horizonte-col { transition: opacity 0.3s ease; }
+table.horizonte th:not(:first-child), table.horizonte td:not(:first-child) { width: 64px; }
+table.horizonte th:first-child, table.horizonte td:first-child { width: 30px; }
+table.horizonte { transition: transform 0.3s ease; }
+
 /* configurações */
 .settings-wrap { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }
 .settings-card {
