@@ -10,7 +10,7 @@ const ITEMS = [
 export default function MenuPage() {
   return (
     <div>
-      <h1 className="page-title">menu</h1>
+      <h1 className="page-title page-title-shifted">menu</h1>
 
       <div className="menu-wrap">
         <div className="profile-card">

@@ -17,7 +17,7 @@ export default async function TagsPage() {
 
   return (
     <div>
-      <h1 className="page-title">tags</h1>
+      <h1 className="page-title page-title-shifted">tags</h1>
       <div className="tags-grid">
         {[...TAGS, ...extras].map((t) => {
           const n = contagem.get(t.nome) ?? 0;

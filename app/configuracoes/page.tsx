@@ -8,7 +8,7 @@ export default async function ConfiguracoesPage() {
   const db = await readDb();
   return (
     <div>
-      <h1 className="page-title">configurações</h1>
+      <h1 className="page-title page-title-shifted">configurações</h1>
       <SettingsPane
         fontSize={db.settings.fontSize}
         limiteAmarelo={db.settings.limiteAmarelo}

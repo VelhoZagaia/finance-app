@@ -12,7 +12,7 @@ export default async function HojePage() {
 
   return (
     <div>
-      <h1 className="page-title">hoje</h1>
+      <h1 className="page-title page-title-shifted">hoje</h1>
       <div className="today-wrap">
         <div className="today-card">
           <div className="day">{MESES_FULL[d.getMonth()]}</div>

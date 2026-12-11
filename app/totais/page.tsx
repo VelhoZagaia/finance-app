@@ -31,7 +31,7 @@ export default async function TotaisPage() {
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
-        <h1 className="page-title" style={{ margin: 0 }}>totais</h1>
+        <h1 className="page-title page-title-shifted" style={{ margin: 0 }}>totais</h1>
         <span className="range-pill">
           {MESES_FULL[mes0]}/{ano}
         </span>

@@ -87,7 +87,7 @@ export default async function SaldosPage({
   return (
     <div>
       <div className="page-head">
-        <h1 className="page-title" style={{ margin: 0 }}>saldos</h1>
+        <h1 className="page-title page-title-shifted" style={{ margin: 0 }}>saldos</h1>
         <RangePicker label={faixaLabel} de={toYMStr(de)} ate={toYMStr(ate)} />
       </div>
 

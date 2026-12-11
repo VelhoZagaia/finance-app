@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useFontSize, sidebarCollapsed } from "@/components/AppShell";
 
 const NAV = [
   { href: "/saldos",    label: "saldos",   icon: "list" },
@@ -40,17 +41,25 @@ function Icon({ name }: { name: string }) {
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const isCollapsed = sidebarCollapsed();
   return (
-    <aside className="sidebar" style={{ fontSize: 14.5 }}>
-      <div className="sidebar-logo">f</div>
+    <aside
+      className={`sidebar ${isCollapsed ? "collapsed" : ""}`}
+      style={{ fontSize: isCollapsed ? 0 : 14.5 }}
+    >
+      <div className="sidebar-logo">{isCollapsed ? "" : "f"}</div>
       {NAV.map((n) => (
         <Link
           key={n.href}
           href={n.href}
           className={`nav-item ${pathname === n.href ? "active" : ""}`}
         >
-          <span className="icon"><Icon name={n.icon} /></span>
-          <span>{n.label}</span>
+          <span className={isCollapsed ? "icon-only" : "icon"}>
+            <Icon name={n.icon} />
+          </span>
+          <span className={isCollapsed ? "" : "label"}>
+            {n.label}
+          </span>
         </Link>
       ))}
       <div className="nav-divider" />
@@ -60,8 +69,12 @@ export default function Sidebar() {
           href={n.href}
           className={`nav-item ${pathname === n.href ? "active" : ""}`}
         >
-          <span className="icon"><Icon name={n.icon} /></span>
-          <span>{n.label}</span>
+          <span className={isCollapsed ? "icon-only" : "icon"}>
+            <Icon name={n.icon} />
+          </span>
+          <span className={isCollapsed ? "" : "label"}>
+            {n.label}
+          </span>
         </Link>
       ))}
     </aside>

@@ -29,7 +29,7 @@ export default async function AdicionarPage() {
 
   return (
     <div>
-      <h1 className="page-title">adicionar</h1>
+      <h1 className="page-title page-title-shifted">adicionar</h1>
 
       <EntryForm />
 

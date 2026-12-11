@@ -102,7 +102,64 @@ input, select { font: inherit; color: inherit; }
   letter-spacing: -0.01em;
 }
 
-.page-head {
+.page-title-shifted {
+  position: relative;
+  left: 20px;
+}
+
+/* centralizar pilula de meses na página saldos */
+.saldos .page-head {
+  justify-content: center;
+  gap: 0;
+}
+.saldos .range-pill {
+  width: auto;
+}
+  width: 240px;
+  transition: width 0.3s ease, font-size 0.3s ease;
+  white-space: nowrap;
+}
+.sidebar.collapsed {
+  width: 48px;
+  font-size: 0;
+}
+.sidebar.collapsed .label {
+  display: none !important;
+}
+.sidebar.collapsed .icon-only {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sidebar.collapsed .nav-item {
+  padding: 8px 0;
+}
+.sidebar-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  color: var(--text-soft);
+}
+.sidebar.collapsed + .main .sidebar-toggle {
+  display: block;
+  position: fixed;
+  left: 240px;
+  top: 20px;
+  z-index: 100;
+}
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 32px 40px;
+  transition: margin-left 0.3s ease;
+}
+.main.collapsed {
+  margin-left: 48px;
+}
   display: flex;
   align-items: center;
   justify-content: space-between;
