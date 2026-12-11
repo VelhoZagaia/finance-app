@@ -369,23 +369,158 @@ table.horizonte td.pos-low { background: var(--yellow-soft); color: var(--yellow
 table.horizonte td.neg { background: #fdecec; color: var(--red); font-weight: 600; }
 table.horizonte td.num { background: var(--bg-muted); color: var(--text-muted); }
 
-/* horizonte: colunas de mês com largura fixa (anima deslize + fade) */
-.horizonte-wrap { overflow-x: hidden; }
-.horizonte-wrap table.horizonte { table-layout: fixed; }
-.horizonte-col { transition: opacity 0.3s ease; }
-table.horizonte th:not(:first-child), table.horizonte td:not(:first-child) { width: 64px; }
-table.horizonte th:first-child, table.horizonte td:first-child { width: 30px; }
-table.horizonte { transition: transform 0.3s ease; }
+/* ==================== HORIZONTE PAGE ==================== */
 
-/* coluna "dia" fixa (sticky) — não move com o translate horizontal */
+/* Container da página horizonte */
+.horizonte-page {
+  /* contexto para sticky elements */
+}
+
+/* 1. Header "horizonte de saldos" - sticky top: 0 */
+.horizonte-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border-soft);
+  padding: 12px 16px;
+}
+.horizonte-header .page-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: lowercase;
+}
+
+/* 2. Slider "meses à frente:" - sticky abaixo do header */
+.horizonte-slider-sticky {
+  position: sticky;
+  top: 48px; /* altura aprox do header */
+  z-index: 35;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border-soft);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 400px;
+}
+.horizonte-slider-sticky label {
+  font-size: 13px;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.horizonte-slider-sticky input[type="range"] {
+  flex: 1;
+  accent-color: var(--orange);
+}
+.horizonte-slider-sticky span {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 40px;
+  text-align: right;
+}
+
+/* 3. Navegação horizontal - sticky abaixo do slider */
+.horizonte-nav-sticky {
+  position: sticky;
+  top: 104px; /* header(48) + slider(56) aprox */
+  z-index: 30;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border-soft);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.horizonte-nav-sticky button {
+  padding: 6px 10px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 0.2s, background 0.2s;
+}
+.horizonte-nav-sticky button:not(:disabled):hover {
+  background: var(--bg-muted);
+}
+.horizonte-nav-sticky button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: var(--bg-muted);
+}
+.nav-counter {
+  font-size: 12px;
+  color: var(--text-soft);
+  min-width: 140px;
+  text-align: center;
+  margin: 0 8px;
+}
+
+/* 4. Tabela - thead sticky abaixo da navegação */
+.horizonte-wrap {
+  overflow-x: hidden;
+  /* criar contexto de rolagem para sticky vertical do thead */
+}
+.horizonte-wrap table.horizonte {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+}
+.horizonte-wrap thead {
+  position: sticky;
+  top: 152px; /* header(48) + slider(56) + nav(48) aprox */
+  z-index: 25;
+  background: var(--bg);
+}
+
+/* Colunas de mês: recebem transform horizontal individual */
+.month-col {
+  width: 64px;
+  min-width: 64px;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  /* transform aplicado via style inline no React */
+}
+
+/* Cabeçalho da coluna dia (fixo 30px) */
+.horizonte th.day-column,
+.horizonte td.day-column {
+  width: 30px;
+  min-width: 30px;
+}
+
+/* 5. Coluna "dia" fixa horizontalmente (sticky left: 0) */
 .day-column {
   position: sticky;
   left: 0;
-  z-index: 5;
+  z-index: 20; /* acima das colunas de mês que deslizam */
   background: var(--bg);
   border-right: 2px solid var(--border-soft);
 }
-.day-column + .horizonte-col { /* garante separação visual */ }
+
+/* Garantir que th.day-column no thead fique acima de tudo */
+.horizonte thead th.day-column {
+  z-index: 30; /* acima das th.month-col que têm z-index do thead */
+}
+
+/* Estilos das células de saldo */
+table.horizonte td.pos { background: #eafaf1; color: #0f7a3a; font-weight: 600; }
+table.horizonte td.pos-low { background: var(--yellow-soft); color: var(--yellow-text); font-weight: 600; }
+table.horizonte td.neg { background: #fdecec; color: var(--red); font-weight: 600; }
+table.horizonte td.num { background: var(--bg-muted); color: var(--text-muted); }
+table.horizonte th,
+table.horizonte td {
+  padding: 6px 4px;
+  text-align: right;
+  border-bottom: 1px solid var(--border-soft);
+}
+table.horizonte th:first-child,
+table.horizonte td:first-child {
+  text-align: center;
+}
 
 /* configurações */
 .settings-wrap { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }

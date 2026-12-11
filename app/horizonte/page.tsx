@@ -55,13 +55,13 @@ export default function HorizontePage() {
   const deslocamentoMax = Math.max(0, meses.length - COLUNAS_VISIVEIS);
   const deslocAtual = Math.min(deslocamento, deslocamentoMax);
 
-  // Meses visíveis dentro da janela de 12 colunas
-  const mesesVisiveis = meses.slice(deslocAtual, deslocAtual + COLUNAS_VISIVEIS);
-
   // Largura fixa de uma coluna de mês (em px) para o deslocamento animado
   const COL_W = 64;
   // coluna está dentro da janela visível?
   const colunaAtiva = (mi: number) => mi >= deslocAtual && mi < deslocAtual + COLUNAS_VISIVEIS;
+
+  // Transform X para as colunas de mês (apenas elas se movem)
+  const transformX = `translateX(${-deslocAtual * COL_W}px)`;
 
   // Avançar deslocamento (com clamp no máximo)
   const avancar = (n: number) => {
@@ -102,146 +102,63 @@ export default function HorizontePage() {
   }
 
   return (
-    <div>
-      {/* Header sticky */}
-      <div className="page-header" style={{ display: "flex", alignItems: "center", gap: 16, position: "sticky", top: 0, zIndex: 10, background: "var(--bg)", padding: "0 16px", borderBottom: "1px solid var(--border-soft)" }}>
-        <h1 className="page-title" style={{ margin: 0 }}>horizonte de saldos</h1>
-      </div>
+    <div className="horizonte-page">
+      {/* 1. Header "horizonte de saldos" - sticky top: 0 */}
+      <header className="horizonte-header">
+        <h1 className="page-title">horizonte de saldos</h1>
+      </header>
 
-      {/* Slider abaixo do header */}
-      <div className="horizonte-slider-container" style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, maxWidth: 400, marginTop: 8 }}>
-        <label style={{ fontSize: 13, color: "var(--text-soft)", whiteSpace: "nowrap" }}>
-          meses à frente:
-        </label>
+      {/* 2. Slider "meses à frente:" - sticky abaixo do header */}
+      <div className="horizonte-slider-sticky">
+        <label htmlFor="meses-projecao">meses à frente:</label>
         <input
+          id="meses-projecao"
           type="range"
           min="1"
           max="600"
           value={mesesProjecao}
           onChange={(e) => {
             setMesesProjecao(Number(e.target.value));
-            setDeslocamento(0); // reseta o deslocamento ao mudar a projeção
+            setDeslocamento(0);
           }}
-          style={{ flex: 1, accentColor: "var(--orange)" }}
           aria-label="meses de projeção"
         />
-        <span style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums", minWidth: 40, textAlign: "right" }}>
-          {mesesProjecao}
-        </span>
+        <span>{mesesProjecao}</span>
       </div>
 
-      {/* Navegação horizontal: setas acima da tabela */}
+      {/* 3. Navegação horizontal - sticky abaixo do slider */}
       {meses.length > COLUNAS_VISIVEIS && (
-        <div className="horizonte-navegacao" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, marginTop: 8 }}>
-          <button
-            onClick={() => avancar(-1)}
-            disabled={deslocAtual <= 0}
-            aria-label="voltar 1 mês"
-            style={{
-              padding: "6px 10px",
-              fontSize: 13,
-              cursor: deslocAtual <= 0 ? "not-allowed" : "pointer",
-              opacity: deslocAtual <= 0 ? 0.4 : 1,
-              border: "1px solid var(--border)",
-              background: deslocAtual <= 0 ? "var(--bg-muted)" : "var(--bg)",
-              borderRadius: 6,
-            }}
-          >
-            −1
-          </button>
-          <button
-            onClick={() => avancar(-5)}
-            disabled={deslocAtual <= 0}
-            aria-label="voltar 5 meses"
-            style={{
-              padding: "6px 10px",
-              fontSize: 13,
-              cursor: deslocAtual <= 0 ? "not-allowed" : "pointer",
-              opacity: deslocAtual <= 0 ? 0.4 : 1,
-              border: "1px solid var(--border)",
-              background: deslocAtual <= 0 ? "var(--bg-muted)" : "var(--bg)",
-              borderRadius: 6,
-            }}
-          >
-            −5
-          </button>
-          <button
-            onClick={() => avancar(-10)}
-            disabled={deslocAtual <= 0}
-            aria-label="voltar 10 meses"
-            style={{
-              padding: "6px 10px",
-              fontSize: 13,
-              cursor: deslocAtual <= 0 ? "not-allowed" : "pointer",
-              opacity: deslocAtual <= 0 ? 0.4 : 1,
-              border: "1px solid var(--border)",
-              background: deslocAtual <= 0 ? "var(--bg-muted)" : "var(--bg)",
-              borderRadius: 6,
-            }}
-          >
-            −10
-          </button>
-          <span style={{ fontSize: 12, color: "var(--text-soft)", minWidth: 140, textAlign: "center" }}>
+        <nav className="horizonte-nav-sticky" aria-label="Navegação horizontal da projeção">
+          <button onClick={() => avancar(-1)} disabled={deslocAtual <= 0} aria-label="voltar 1 mês">−1</button>
+          <button onClick={() => avancar(-5)} disabled={deslocAtual <= 0} aria-label="voltar 5 meses">−5</button>
+          <button onClick={() => avancar(-10)} disabled={deslocAtual <= 0} aria-label="voltar 10 meses">−10</button>
+          <span className="nav-counter">
             mostrando {deslocAtual + 1} a {Math.min(deslocAtual + COLUNAS_VISIVEIS, meses.length)} de {meses.length} meses
           </span>
-          <button
-            onClick={() => avancar(10)}
-            disabled={deslocAtual >= deslocamentoMax}
-            aria-label="avançar 10 meses"
-            style={{
-              padding: "6px 10px",
-              fontSize: 13,
-              cursor: deslocAtual >= deslocamentoMax ? "not-allowed" : "pointer",
-              opacity: deslocAtual >= deslocamentoMax ? 0.4 : 1,
-              border: "1px solid var(--border)",
-              background: deslocAtual >= deslocamentoMax ? "var(--bg-muted)" : "var(--bg)",
-              borderRadius: 6,
-            }}
-          >
-            +10
-          </button>
-          <button
-            onClick={() => avancar(5)}
-            disabled={deslocAtual >= deslocamentoMax}
-            aria-label="avançar 5 meses"
-            style={{
-              padding: "6px 10px",
-              fontSize: 13,
-              cursor: deslocAtual >= deslocamentoMax ? "not-allowed" : "pointer",
-              opacity: deslocAtual >= deslocamentoMax ? 0.4 : 1,
-              border: "1px solid var(--border)",
-              background: deslocAtual >= deslocamentoMax ? "var(--bg-muted)" : "var(--bg)",
-              borderRadius: 6,
-            }}
-          >
-            +5
-          </button>
-          <button
-            onClick={() => avancar(1)}
-            disabled={deslocAtual >= deslocamentoMax}
-            aria-label="avançar 1 mês"
-            style={{
-              padding: "6px 10px",
-              fontSize: 13,
-              cursor: deslocAtual >= deslocamentoMax ? "not-allowed" : "pointer",
-              opacity: deslocAtual >= deslocamentoMax ? 0.4 : 1,
-              border: "1px solid var(--border)",
-              background: deslocAtual >= deslocamentoMax ? "var(--bg-muted)" : "var(--bg)",
-              borderRadius: 6,
-            }}
-          >
-            +1
-          </button>
-        </div>
+          <button onClick={() => avancar(10)} disabled={deslocAtual >= deslocamentoMax} aria-label="avançar 10 meses">+10</button>
+          <button onClick={() => avancar(5)} disabled={deslocAtual >= deslocamentoMax} aria-label="avançar 5 meses">+5</button>
+          <button onClick={() => avancar(1)} disabled={deslocAtual >= deslocamentoMax} aria-label="avançar 1 mês">+1</button>
+        </nav>
       )}
 
+      {/* 4. Tabela com thead sticky e coluna dia sticky horizontal */}
       <div className="horizonte-wrap">
-        <table className="horizonte" style={{ transform: `translateX(${-deslocAtual * COL_W}px)`, transition: "transform 0.3s ease" }}>
+        <table className="horizonte">
           <thead>
             <tr>
               <th className="day-column">dia</th>
               {meses.map((m, mi) => (
-                <th key={m} className="horizonte-col" style={{ opacity: colunaAtiva(mi) ? 1 : 0, transition: "opacity 0.3s ease" }}>{m}</th>
+                <th
+                  key={m}
+                  className="horizonte-col month-col"
+                  style={{
+                    transform: transformX,
+                    transition: "transform 0.3s ease, opacity 0.3s ease",
+                    opacity: colunaAtiva(mi) ? 1 : 0,
+                  }}
+                >
+                  {m}
+                </th>
               ))}
             </tr>
           </thead>
@@ -250,7 +167,15 @@ export default function HorizontePage() {
               <tr key={d}>
                 <td className="day-column">{d}</td>
                 {matriz[i].map((v, mi) => (
-                  <td key={mi} className={`${saldoClass(v, limite)} horizonte-col`} style={{ opacity: colunaAtiva(mi) ? 1 : 0, transition: "opacity 0.3s ease" }}>
+                  <td
+                    key={mi}
+                    className={`${saldoClass(v, limite)} horizonte-col month-col`}
+                    style={{
+                      transform: transformX,
+                      transition: "transform 0.3s ease, opacity 0.3s ease",
+                      opacity: colunaAtiva(mi) ? 1 : 0,
+                    }}
+                  >
                     {k(v)}
                   </td>
                 ))}
