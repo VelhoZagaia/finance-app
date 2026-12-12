@@ -61,22 +61,16 @@ const DEFAULT_DB: DB = {
       tag: "reserva",
       recorrencia: { tipo: "mensal", intervalo: 1, inicio: "2026-01-25", diaDoMes: 25, fim: { tipo: "infinita" } },
     },
-    {
-      id: "seed_diario_64",
-      descricao: "gastos diários",
-      valor: 64,
-      tipo: "diario",
-      tag: "mercado",
-      recorrencia: { tipo: "diaria", intervalo: 2, inicio: "2026-01-02", fim: { tipo: "infinita" } },
-    },
-    {
-      id: "seed_diario_120",
-      descricao: "gastos diários",
-      valor: 120,
-      tipo: "diario",
-      tag: "mercado",
-      recorrencia: { tipo: "diaria", intervalo: 5, inicio: "2026-01-10", fim: { tipo: "infinita" } },
-    },
+  ],
+  gastosVariaveis: [
+    { id: "gv_lazer", descricao: "lazer", valor: 200 },
+    { id: "gv_mercado", descricao: "mercado", valor: 1000 },
+    { id: "gv_gasolina", descricao: "gasolina", valor: 300 },
+    { id: "gv_farmacia", descricao: "farmácia", valor: 100 },
+    { id: "gv_unhas", descricao: "unhas", valor: 80 },
+    { id: "gv_sobrancelha", descricao: "sobrancelha", valor: 80 },
+    { id: "gv_cabelo", descricao: "cabelo", valor: 40 },
+    { id: "gv_depilacao", descricao: "depilação", valor: 120 },
   ],
 };
 
@@ -103,6 +97,7 @@ export async function readDb(): Promise<DB> {
   const db = JSON.parse(raw) as DB;
   // preenche preferências novas em bancos antigos
   db.settings = { fontSize: 14, limiteAmarelo: 600, ...db.settings };
+  db.gastosVariaveis ??= [];
   return db;
 }
 

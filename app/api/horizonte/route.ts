@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readDb } from "@/lib/db";
-import { projectHorizonte, todayISO } from "@/lib/calc";
+import { projectHorizonte, todayISO, previsaoDiaria } from "@/lib/calc";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,8 @@ export async function GET(request: NextRequest) {
       db.settings,
       hoje,
       meses,
-      28
+      28,
+      previsaoDiaria(db.gastosVariaveis)
     );
 
     return NextResponse.json({ meses: mesesLabels, dias, matriz, hoje, limite });

@@ -29,6 +29,16 @@ export interface Entry {
   recorrencia: Recorrencia;
 }
 
+// Gasto variável mensal: tudo que não é boleto/despesa fixa (lazer, mercado,
+// transporte, beleza...). Não debita o caixa; serve para calcular a previsão
+// diária (soma ÷ 30) que orienta o preenchimento dos dias futuros.
+export interface GastoVariavel {
+  id: string;
+  descricao: string;
+  valor: number; // valor mensal planejado (sempre positivo)
+  tag?: string;
+}
+
 export interface Settings {
   saldoInicial: number; // saldo válido na `dataReferencia`
   dataReferencia: string; // ISO yyyy-mm-dd
@@ -40,4 +50,5 @@ export interface DB {
   version: number;
   settings: Settings;
   entries: Entry[];
+  gastosVariaveis: GastoVariavel[];
 }

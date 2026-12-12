@@ -1,8 +1,21 @@
 // Motor de cálculo: recorrências, ledger diário, totais e projeções.
 // Funções puras — sem I/O. Usa o calendário real (datas locais).
 
-import type { DB, Entry, Recorrencia, Settings, TipoLancamento } from "./types";
+import type { DB, Entry, GastoVariavel, Recorrencia, Settings, TipoLancamento } from "./types";
 import { MESES } from "./data";
+
+// ---------------------------------------------------------------------------
+// Previsão diária (gastos variáveis mensais ÷ 30)
+// ---------------------------------------------------------------------------
+
+export const DIAS_PREVISAO = 30;
+
+// Soma dos gastos variáveis mensais dividida por 30. Serve de "placeholder"
+// para os dias futuros: ela debita o saldo projetado até o dia chegar, quando
+// passa a valer apenas o que foi realmente lançado.
+export function previsaoDiaria(gastos: GastoVariavel[] = []): number {
+  return gastos.reduce((a, g) => a + g.valor, 0) / DIAS_PREVISAO;
+}
 
 // ---------------------------------------------------------------------------
 // Helpers de data (ISO yyyy-mm-dd)
@@ -197,12 +210,14 @@ export function buildLedger(
   settings: Settings,
   toISO_: string,
   fromISO_?: string,
+  previsao = 0,
 ): Ledger {
   // dataReferencia pode vir em formato antigo (ex.: "2026-4-10"); canoniza p/ ISO.
   const ref = toISO(parseISO(settings.dataReferencia));
   const from = fromISO_ ? toISO(parseISO(fromISO_)) : ref;
   const start = parseISO(from);
   const end = parseISO(toISO_);
+  const hoje = todayISO();
 
   const byDay = new Map<string, Ocorrencia[]>();
   for (const entry of entries) {
@@ -231,9 +246,18 @@ export function buildLedger(
       }
     }
   } else if (from > ref) {
+    const diasReais = new Set<string>();
     for (const entry of entries) {
       for (const oc of occurrencesOf(entry, ref, shiftISO(from, -1))) {
         saldo += signed(oc.tipo, oc.valor);
+        if (oc.tipo === "diario") diasReais.add(oc.data);
+      }
+    }
+    // previsão: dias futuros (após hoje) antes de `from`, que ainda não têm
+    // diário real, também pesam no saldo de abertura.
+    if (previsao > 0) {
+      for (let d = addDays(parseISO(hoje), 1); d.getTime() < start.getTime(); d = addDays(d, 1)) {
+        if (!diasReais.has(toISO(d))) saldo -= previsao;
       }
     }
   }
@@ -244,6 +268,9 @@ export function buildLedger(
     const row = emptyRow(d.getDate());
     for (const oc of byDay.get(iso) ?? []) SOMA_TIPO[oc.tipo](row, oc.valor);
     saldo += row.entradas - row.saidas - row.diarios - row.economias - row.cartao;
+    // Dia futuro sem gasto real registrado: debita a previsão do saldo projetado
+    // (o usuário repreenche dia a dia; ao chegar, o dia passa a valer o real).
+    if (previsao > 0 && iso > hoje && row.diarios === 0) saldo -= previsao;
     row.saldo = saldo;
     rows.push(row);
     saldoPorDia.set(iso, saldo);
@@ -293,6 +320,7 @@ export function projectHorizonte(
   fromISO_: string,
   meses = 12,
   maxDias = 28,
+  previsao = 0,
 ): { meses: string[]; dias: number[]; matriz: number[][] } {
   const from = parseISO(fromISO_);
   const startAno = from.getFullYear();
@@ -311,7 +339,7 @@ export function projectHorizonte(
   const last = mesRef[mesRef.length - 1];
   const lastDay = Math.min(maxDias, daysInMonth(last.ano, last.mes));
   const endISO = toISO(new Date(last.ano, last.mes, lastDay));
-  const ledger = buildLedger(entries, settings, endISO);
+  const ledger = buildLedger(entries, settings, endISO, undefined, previsao);
 
   const dias = Array.from({ length: maxDias }, (_, i) => i + 1);
   const matriz: number[][] = dias.map(() => Array(meses).fill(0));
@@ -387,5 +415,5 @@ export function todaySummary(entries: Entry[], settings: Settings): {
 // ---------------------------------------------------------------------------
 
 export function ledgerFor(db: DB, toISO_: string, fromISO_?: string): Ledger {
-  return buildLedger(db.entries, db.settings, toISO_, fromISO_);
+  return buildLedger(db.entries, db.settings, toISO_, fromISO_, previsaoDiaria(db.gastosVariaveis));
 }

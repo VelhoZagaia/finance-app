@@ -1,5 +1,5 @@
 import { readDb } from "@/lib/db";
-import { ledgerFor, groupByMonth, occurrencesOf, todayISO, toISO } from "@/lib/calc";
+import { ledgerFor, groupByMonth, occurrencesOf, todayISO, toISO, previsaoDiaria } from "@/lib/calc";
 import { brl, MESES } from "@/lib/data";
 import type { TipoLancamento } from "@/lib/types";
 import SaldosTable, { type CardData, type GrupoData } from "@/components/SaldosTable";
@@ -83,6 +83,7 @@ export default async function SaldosPage({
   }));
 
   const faixaLabel = `${MESES[de.mes - 1]}/${String(de.ano).slice(2)} – ${MESES[ate.mes - 1]}/${String(ate.ano).slice(2)}`;
+  const previsao = previsaoDiaria(db.gastosVariaveis);
 
   return (
     <div>
@@ -91,10 +92,17 @@ export default async function SaldosPage({
         <RangePicker label={faixaLabel} de={toYMStr(de)} ate={toYMStr(ate)} />
       </div>
 
-      <SaldosTable grupos={grupos} detalhes={detalhes} limite={db.settings.limiteAmarelo} />
+      <SaldosTable
+        grupos={grupos}
+        detalhes={detalhes}
+        limite={db.settings.limiteAmarelo}
+        previsaoDiaria={previsao}
+        hojeISO={todayISO()}
+      />
 
       <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>
         clique em um valor para ver, editar ou excluir os lançamentos do dia · saldo inicial {brl(db.settings.saldoInicial)} a partir de {db.settings.dataReferencia} · hoje: {todayISO()}
+        {previsao > 0 && ` · previsão diária (cinza, dias futuros): ${brl(previsao)}`}
       </p>
     </div>
   );

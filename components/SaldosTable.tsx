@@ -49,10 +49,14 @@ export default function SaldosTable({
   grupos,
   detalhes,
   limite,
+  previsaoDiaria,
+  hojeISO,
 }: {
   grupos: GrupoData[];
   detalhes: Record<string, CardData[]>;
   limite: number;
+  previsaoDiaria: number;
+  hojeISO: string;
 }) {
   const [celula, setCelula] = useState<{ iso: string; tipo: TipoLancamento } | null>(null);
 
@@ -83,6 +87,8 @@ export default function SaldosTable({
                 grupo={g}
                 detalhes={detalhes}
                 limite={limite}
+                previsaoDiaria={previsaoDiaria}
+                hojeISO={hojeISO}
                 onAbrir={(iso, tipo) => setCelula({ iso, tipo })}
               />
             ))}
@@ -107,13 +113,22 @@ function Grupo({
   grupo,
   detalhes,
   limite,
+  previsaoDiaria,
+  hojeISO,
   onAbrir,
 }: {
   grupo: GrupoData;
   detalhes: Record<string, CardData[]>;
   limite: number;
+  previsaoDiaria: number;
+  hojeISO: string;
   onAbrir: (iso: string, tipo: TipoLancamento) => void;
 }) {
+  // mesmo critério da célula em cinza: dia futuro sem diário real conta a previsão
+  const previsaoNoDia = (r: SaldoRow) => !r.diarios && r.iso > hojeISO && previsaoDiaria > 0;
+  const diasPrevistos = grupo.rows.filter(previsaoNoDia).length;
+  const totalDiarios = grupo.total.diarios + diasPrevistos * previsaoDiaria;
+
   return (
     <>
       <tr className="month-head"><td colSpan={7}>{grupo.mesLabel}</td></tr>
@@ -123,14 +138,18 @@ function Grupo({
           {COLUNAS.map((c) => {
             const valor = r[c.campo];
             const classe = c.campo === "entradas" ? "pos" : c.campo === "saidas" ? "neg" : "num";
+            // Dia futuro sem gasto real: mostra a previsão em cinza (guia de
+            // orçamento). Hoje/passado ficam zerados ("—") até serem lançados.
+            const ehPrevisao = c.tipo === "diario" && previsaoNoDia(r);
             return (
               <td
                 key={c.campo}
-                className={`${valor ? classe : "num"} cell-click`}
+                className={`${valor || ehPrevisao ? classe : "num"} cell-click`}
                 onClick={() => onAbrir(r.iso, c.tipo)}
                 title="ver lançamentos"
+                style={ehPrevisao ? { color: "var(--text-muted)" } : undefined}
               >
-                {valor ? brl(valor) : "—"}
+                {valor ? brl(valor) : ehPrevisao ? brl(previsaoDiaria) : "—"}
               </td>
             );
           })}
@@ -141,7 +160,7 @@ function Grupo({
         <td>total</td>
         <td className="pos">{brl(grupo.total.entradas)}</td>
         <td className="neg">{brl(grupo.total.saidas)}</td>
-        <td>{brl(grupo.total.diarios)}</td>
+        <td>{brl(totalDiarios)}</td>
         <td>{brl(grupo.total.economias)}</td>
         <td>{brl(grupo.total.cartao)}</td>
         <td className={`saldo-col ${saldoClass(grupo.total.saldo, limite)}`}>{brl(grupo.total.saldo)}</td>

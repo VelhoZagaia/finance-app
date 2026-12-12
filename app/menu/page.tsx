@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const ITEMS = [
   { label: "editar perfil", href: "#" },
-  { label: "previsão de orçamento diário", href: "/totais" },
+  { label: "previsão de orçamento diário", href: "/orcamento" },
   { label: "cartões de crédito", href: "#" },
   { label: "configurações", href: "/configuracoes" },
 ];

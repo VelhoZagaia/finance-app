@@ -54,21 +54,6 @@
       }
     },
     {
-      "id": "lanc_1797092239985_7d894",
-      "descricao": "diario",
-      "valor": 82,
-      "tipo": "diario",
-      "tag": "diario",
-      "recorrencia": {
-        "tipo": "diaria",
-        "intervalo": 1,
-        "inicio": "2026-12-12",
-        "fim": {
-          "tipo": "infinita"
-        }
-      }
-    },
-    {
       "id": "lanc_1797092350286_4bjeo",
       "descricao": "agua e luz",
       "valor": 226,
@@ -224,6 +209,54 @@
         },
         "diaDoMes": 1
       }
+    }
+  ],
+  "gastosVariaveis": [
+    {
+      "id": "gv_lazer",
+      "descricao": "lazer",
+      "valor": 250
+    },
+    {
+      "id": "gv_mercado",
+      "descricao": "mercado",
+      "valor": 1000
+    },
+    {
+      "id": "gv_gasolina",
+      "descricao": "gasolina",
+      "valor": 300
+    },
+    {
+      "id": "gv_farmacia",
+      "descricao": "farmácia",
+      "valor": 100
+    },
+    {
+      "id": "gv_unhas",
+      "descricao": "unhas",
+      "valor": 80
+    },
+    {
+      "id": "gv_sobrancelha",
+      "descricao": "sobrancelha",
+      "valor": 80
+    },
+    {
+      "id": "gv_cabelo",
+      "descricao": "cabelo",
+      "valor": 40
+    },
+    {
+      "id": "gv_depilacao",
+      "descricao": "depilação",
+      "valor": 120
+    },
+    {
+      "id": "gv_1797101990304_wzxh2",
+      "descricao": "roupas",
+      "valor": 300,
+      "tag": "diario"
     }
   ]
 }

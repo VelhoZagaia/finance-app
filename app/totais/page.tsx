@@ -1,5 +1,5 @@
 import { readDb } from "@/lib/db";
-import { ledgerFor, groupByMonth, daysInMonth, toISO } from "@/lib/calc";
+import { ledgerFor, groupByMonth, daysInMonth, toISO, previsaoDiaria } from "@/lib/calc";
 import { brl, MESES_FULL } from "@/lib/data";
 import TipoIcon from "@/components/TipoIcon";
 
@@ -25,7 +25,7 @@ export default async function TotaisPage() {
   const diaHoje = hoje.getDate();
   const diasRestantes = Math.max(0, diasNoMes - diaHoje);
   const mediaDiaria = diaHoje > 0 ? (total.saidas + total.diarios + total.cartao) / diaHoje : 0;
-  const valorDiario = total.entradas > 0 ? total.entradas / diasNoMes : 0;
+  const valorDiario = previsaoDiaria(db.gastosVariaveis);
   const previsto = diasRestantes * valorDiario;
 
   return (

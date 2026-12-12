@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { readDb, writeDb } from "./db";
 import { scheduleIndex, shiftISO } from "./calc";
-import type { Entry, FimRecorrencia, Recorrencia, TipoLancamento, TipoRecorrencia } from "./types";
+import type { Entry, FimRecorrencia, GastoVariavel, Recorrencia, TipoLancamento, TipoRecorrencia } from "./types";
 
 const TIPOS: TipoLancamento[] = ["entrada", "saida", "diario", "economia", "cartao"];
 const TIPOS_REC: TipoRecorrencia[] = ["unica", "diaria", "semanal", "mensal", "anual"];
@@ -17,7 +17,7 @@ function parseValor(raw: string): number {
 }
 
 function revalidateAll() {
-  for (const p of ["/", "/saldos", "/totais", "/horizonte", "/hoje", "/adicionar", "/tags", "/menu", "/configuracoes"]) {
+  for (const p of ["/", "/saldos", "/totais", "/horizonte", "/hoje", "/adicionar", "/tags", "/menu", "/configuracoes", "/orcamento"]) {
     revalidatePath(p);
   }
 }
@@ -197,6 +197,50 @@ export async function updateSettings(formData: FormData): Promise<void> {
   }
 
   db.settings = settings;
+  await writeDb(db);
+  revalidateAll();
+}
+
+// --- Gastos variáveis mensais (base da previsão diária) ---------------------
+
+function parseGastoFields(formData: FormData): Pick<GastoVariavel, "descricao" | "valor" | "tag"> | null {
+  const descricao = String(formData.get("descricao") ?? "").trim();
+  const valor = parseValor(String(formData.get("valor") ?? ""));
+  const tag = String(formData.get("tag") ?? "").trim() || undefined;
+  if (!descricao || !Number.isFinite(valor) || valor <= 0) return null;
+  return { descricao, valor, tag };
+}
+
+export async function createGastoVariavel(formData: FormData): Promise<void> {
+  const fields = parseGastoFields(formData);
+  if (!fields) return;
+  const db = await readDb();
+  db.gastosVariaveis.push({
+    id: `gv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    ...fields,
+  });
+  await writeDb(db);
+  revalidateAll();
+}
+
+export async function updateGastoVariavel(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const fields = parseGastoFields(formData);
+  if (!fields) return;
+  const db = await readDb();
+  const i = db.gastosVariaveis.findIndex((g) => g.id === id);
+  if (i === -1) return;
+  db.gastosVariaveis[i] = { ...db.gastosVariaveis[i], ...fields };
+  await writeDb(db);
+  revalidateAll();
+}
+
+export async function deleteGastoVariavel(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const db = await readDb();
+  db.gastosVariaveis = db.gastosVariaveis.filter((g) => g.id !== id);
   await writeDb(db);
   revalidateAll();
 }
