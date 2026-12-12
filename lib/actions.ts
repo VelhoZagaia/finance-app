@@ -17,7 +17,7 @@ function parseValor(raw: string): number {
 }
 
 function revalidateAll() {
-  for (const p of ["/", "/saldos", "/totais", "/horizonte", "/hoje", "/adicionar", "/tags", "/menu", "/configuracoes", "/orcamento"]) {
+  for (const p of ["/", "/saldos", "/totais", "/horizonte", "/hoje", "/tags", "/menu", "/configuracoes", "/orcamento"]) {
     revalidatePath(p);
   }
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { brl, brlPlain, saldoClass } from "@/lib/data";
 import type { Recorrencia, TipoLancamento, TipoRecorrencia } from "@/lib/types";
-import { createEntry, updateEntry, deleteOccurrence, deleteOccurrenceAndFuture } from "@/lib/actions";
+import { updateEntry, deleteOccurrence, deleteOccurrenceAndFuture } from "@/lib/actions";
 import TipoIcon from "./TipoIcon";
+import { useAddModal } from "./AddModalProvider";
 
 export interface CardData {
   id: string;
@@ -72,9 +73,11 @@ export default function SaldosTable({
             <tr>
               <th>dia</th>
               {COLUNAS.map((c) => (
-                <th key={c.campo} className="th-icon">
-                  <TipoIcon tipo={c.tipo} size={14} />
-                  <span>{c.rotulo}</span>
+                <th key={c.campo} className="th-split">
+                  <div className="th-split-inner">
+                    <span className="th-icon-left"><TipoIcon tipo={c.tipo} size={14} /></span>
+                    <span className="th-label-right">{c.rotulo}</span>
+                  </div>
                 </th>
               ))}
               <th>saldos</th>
@@ -124,6 +127,7 @@ function Grupo({
   hojeISO: string;
   onAbrir: (iso: string, tipo: TipoLancamento) => void;
 }) {
+  const { openAdd } = useAddModal();
   // mesmo critério da célula em cinza: dia futuro sem diário real conta a previsão
   const previsaoNoDia = (r: SaldoRow) => !r.diarios && r.iso > hojeISO && previsaoDiaria > 0;
   const diasPrevistos = grupo.rows.filter(previsaoNoDia).length;
@@ -141,15 +145,29 @@ function Grupo({
             // Dia futuro sem gasto real: mostra a previsão em cinza (guia de
             // orçamento). Hoje/passado ficam zerados ("—") até serem lançados.
             const ehPrevisao = c.tipo === "diario" && previsaoNoDia(r);
+            const vazio = !valor && !ehPrevisao;
             return (
-              <td
-                key={c.campo}
-                className={`${valor || ehPrevisao ? classe : "num"} cell-click`}
-                onClick={() => onAbrir(r.iso, c.tipo)}
-                title="ver lançamentos"
-                style={ehPrevisao ? { color: "var(--text-muted)" } : undefined}
-              >
-                {valor ? brl(valor) : ehPrevisao ? brl(previsaoDiaria) : "—"}
+              <td key={c.campo} className="cell-split">
+                <div className="cell-split-inner">
+                  <button
+                    type="button"
+                    className={`cell-add ${vazio ? "empty" : ""}`}
+                    onClick={() => openAdd({ iso: r.iso, tipo: c.tipo })}
+                    title="adicionar lançamento"
+                    aria-label={`adicionar ${c.rotulo} em ${r.iso}`}
+                  >
+                    <span className="icon-type"><TipoIcon tipo={c.tipo} size={14} /></span>
+                    <img className="icon-add" src="/icons/adicon.webp" alt="" width={14} height={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`cell-val ${classe} cell-click`}
+                    onClick={() => onAbrir(r.iso, c.tipo)}
+                    title="ver lançamentos"
+                  >
+                    {valor ? brl(valor) : ehPrevisao ? <span className="forecast">{brl(previsaoDiaria)}</span> : "—"}
+                  </button>
+                </div>
               </td>
             );
           })}
@@ -186,12 +204,7 @@ function Drawer({
   cards: CardData[];
   onFechar: () => void;
 }) {
-  const [criando, setCriando] = useState(false);
-
-  // fecha o editor de criação quando o drawer fecha
-  useEffect(() => {
-    if (!aberto) setCriando(false);
-  }, [aberto]);
+  const { openAdd } = useAddModal();
 
   return (
     <>
@@ -205,7 +218,7 @@ function Drawer({
           <div className="drawer-head-actions">
             <button
               className="btn-add"
-              onClick={() => setCriando((v) => !v)}
+              onClick={() => openAdd({ iso, tipo })}
               aria-label="adicionar lançamento"
               title="adicionar lançamento"
             >
@@ -216,10 +229,7 @@ function Drawer({
         </div>
 
         <div className="drawer-list">
-          {criando && (
-            <CreateCard iso={iso} tipoInicial={tipo} onFechar={() => setCriando(false)} />
-          )}
-          {cards.length === 0 && !criando && (
+          {cards.length === 0 && (
             <p className="muted">sem movimentações por aqui. toque no + para adicionar.</p>
           )}
           {cards.map((c) => (
@@ -304,116 +314,6 @@ function LaunchCard({ card }: { card: CardData }) {
         <CardEditor card={card} onCancelar={() => setEditando(false)} />
       )}
     </div>
-  );
-}
-
-function CreateCard({
-  iso,
-  tipoInicial,
-  onFechar,
-}: {
-  iso: string;
-  tipoInicial: TipoLancamento;
-  onFechar: () => void;
-}) {
-  const [recTipo, setRecTipo] = useState<TipoRecorrencia>("unica");
-  const [fimTipo, setFimTipo] = useState("infinita");
-
-  return (
-    <form
-      action={async (fd) => {
-        await createEntry(fd);
-        onFechar();
-      }}
-      className="card-editor"
-    >
-      <div className="launch-card-head">
-        <div className="launch-desc">novo lançamento</div>
-        <button type="button" className="btn-ghost" onClick={onFechar} aria-label="cancelar">×</button>
-      </div>
-
-      <div className="form-row">
-        <label className="form-field">
-          <span>descrição</span>
-          <input name="descricao" placeholder="ex.: conta de água" required />
-        </label>
-        <label className="form-field">
-          <span>valor (R$)</span>
-          <input name="valor" inputMode="decimal" placeholder="0,00" required />
-        </label>
-      </div>
-
-      <div className="form-row">
-        <label className="form-field">
-          <span>tipo</span>
-          <select name="tipo" defaultValue={tipoInicial}>
-            {TIPOS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
-        </label>
-        <label className="form-field">
-          <span>tag</span>
-          <input name="tag" />
-        </label>
-      </div>
-
-      <fieldset className="form-fieldset">
-        <legend>recorrência</legend>
-        <div className="form-row">
-          <label className="form-field">
-            <span>tipo</span>
-            <select name="recTipo" value={recTipo} onChange={(e) => setRecTipo(e.target.value as TipoRecorrencia)}>
-              {RECORRENCIAS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
-            </select>
-          </label>
-          <label className="form-field">
-            <span>a cada</span>
-            <input name="intervalo" type="number" min={1} defaultValue={1} />
-          </label>
-        </div>
-        <div className="form-row">
-          <label className="form-field">
-            <span>{recTipo === "unica" ? "data" : "1ª ocorrência"}</span>
-            <input name="inicio" type="date" defaultValue={iso} required />
-          </label>
-          {recTipo === "mensal" && (
-            <label className="form-field">
-              <span>dia do mês</span>
-              <input name="diaDoMes" type="number" min={1} max={31} defaultValue={Number(iso.slice(8, 10))} />
-            </label>
-          )}
-        </div>
-
-        {recTipo !== "unica" && (
-          <div className="form-row">
-            <label className="form-field">
-              <span>termina</span>
-              <select name="fimTipo" value={fimTipo} onChange={(e) => setFimTipo(e.target.value)}>
-                <option value="infinita">infinito</option>
-                <option value="parcelas">após N parcelas</option>
-                <option value="data">em uma data</option>
-              </select>
-            </label>
-            {fimTipo === "parcelas" && (
-              <label className="form-field">
-                <span>parcelas</span>
-                <input name="parcelas" type="number" min={1} defaultValue={12} />
-              </label>
-            )}
-            {fimTipo === "data" && (
-              <label className="form-field">
-                <span>data final</span>
-                <input name="fimData" type="date" />
-              </label>
-            )}
-          </div>
-        )}
-      </fieldset>
-
-      <div className="card-editor-actions">
-        <button type="submit" className="btn-primary">adicionar</button>
-        <button type="button" className="btn-link" onClick={onFechar}>cancelar</button>
-      </div>
-    </form>
   );
 }
 

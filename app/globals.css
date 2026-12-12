@@ -751,3 +751,166 @@ table.saldos td.cell-click:hover { background: var(--orange-soft); text-decorati
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .flow-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ==================== MODAL ADICIONAR ==================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: hidden;
+}
+/* trava a rolagem do fundo sem deslocar a página (gutter estável) */
+html { scrollbar-gutter: stable; }
+html:has(.modal-backdrop), body:has(.modal-backdrop) { overflow: hidden; }
+.modal {
+  width: 100%;
+  max-width: 390px;
+  background: var(--bg);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  z-index: 61;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 28px 20px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.modal-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+.modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 50%;
+  color: var(--text);
+}
+.modal-close:hover { background: var(--bg-muted); }
+
+.modal-body { padding: 12px 28px 24px; }
+.modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+.modal-row-left { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; }
+.modal-row-icon {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  flex-shrink: 0;
+}
+.modal-prefix { font-size: 16px; font-weight: 400; }
+.modal-label { font-size: 15px; color: var(--text); }
+.modal-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 16px;
+  color: var(--text);
+}
+.modal-input::placeholder { color: var(--text-muted); }
+.modal-select {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 4px;
+}
+.modal-select-wrap { display: flex; align-items: center; }
+.modal-row-right { display: flex; align-items: center; gap: 10px; color: var(--text-soft); font-size: 15px; }
+.modal-date {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+  color: var(--text);
+  text-align: right;
+  cursor: pointer;
+}
+.modal-chev { color: var(--text-muted); display: flex; align-items: center; }
+.modal-submit {
+  width: 100%;
+  background: var(--green);
+  color: #fff;
+  border-radius: 999px;
+  padding: 15px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 26px;
+  transition: filter 0.2s, transform 0.1s;
+}
+.modal-submit:hover { filter: brightness(0.94); }
+.modal-submit:active { transform: scale(0.99); }
+
+/* ==================== CÉLULAS EM DUAS SUBCÉLULAS ==================== */
+table.saldos td.cell-split { padding: 0 !important; text-align: right; text-decoration: none !important; }
+table.saldos td.cell-split:hover { background: transparent; }
+.cell-split-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 33px;
+}
+.cell-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  align-self: stretch;
+  cursor: pointer;
+}
+.cell-add .icon-type { display: flex; align-items: center; }
+.cell-add .icon-add { display: none; }
+.cell-add:hover .icon-type { display: none; }
+.cell-add:hover .icon-add { display: inline-block; }
+.cell-add.empty .icon-type { filter: grayscale(1); opacity: 0.5; }
+.cell-add.empty:hover .icon-add { filter: none; }
+
+.cell-val {
+  flex: 1;
+  align-self: stretch;
+  padding: 0 10px;
+  text-align: right;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.cell-val.pos { color: var(--green); font-weight: 600; }
+.cell-val.pos-low { color: var(--yellow-text); font-weight: 600; }
+.cell-val.neg { color: var(--red); font-weight: 600; }
+.cell-val.num { color: var(--text); }
+.cell-val.forecast, .cell-val .forecast { color: var(--text-muted); font-weight: 400; }
+.cell-val.cell-click { text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--border); }
+.cell-val.cell-click:hover { background: var(--orange-soft); text-decoration-color: var(--orange); }
+
+.nav-item { text-align: left; width: 100%; }
+
+/* cabeçalho sticky alinhado às subcélulas (ícone à esquerda, texto à direita) */
+table.saldos th.th-split { padding: 0 !important; text-align: right; vertical-align: middle; }
+.th-split-inner { display: flex; align-items: center; justify-content: space-between; min-height: 33px; }
+.th-icon-left { display: inline-flex; align-items: center; padding: 0 10px; }
+.th-label-right { flex: 1; min-width: 0; padding: 0 10px; text-align: right; white-space: nowrap; }

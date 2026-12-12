@@ -1,4 +1,3 @@
-import EntryForm from "@/components/EntryForm";
 import { readDb } from "@/lib/db";
 import { deleteEntry } from "@/lib/actions";
 import { brl } from "@/lib/data";
@@ -23,17 +22,15 @@ function descreveRecorrencia(e: Entry): string {
   return `${nome} · desde ${inicio}${fim}`;
 }
 
-export default async function AdicionarPage() {
+export default async function EntradasPage() {
   const db = await readDb();
   const entries = [...db.entries].reverse();
 
   return (
     <div>
-      <h1 className="page-title">adicionar</h1>
+      <h1 className="page-title">entradas</h1>
 
-      <EntryForm />
-
-      <h2 style={{ fontSize: 13, color: "var(--text-soft)", textTransform: "uppercase", letterSpacing: "0.04em", margin: "32px 0 12px" }}>
+      <h2 style={{ fontSize: 13, color: "var(--text-soft)", textTransform: "uppercase", letterSpacing: "0.04em", margin: "0 0 12px" }}>
         lançamentos ({entries.length})
       </h2>
 

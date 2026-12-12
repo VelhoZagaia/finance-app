@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAddModal } from "./AddModalProvider";
 
 const NAV = [
   { href: "/saldos",    label: "saldos",   icon: "list" },
@@ -11,7 +12,6 @@ const NAV = [
 ];
 
 const QUICK = [
-  { href: "/adicionar", label: "adicionar", icon: "plus" },
   { href: "/hoje",      label: "ir pra hoje", icon: "today" },
   { href: "/horizonte", label: "horizonte", icon: "stack" },
 ];
@@ -40,6 +40,11 @@ function Icon({ name }: { name: string }) {
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { openAdd } = useAddModal();
+
+  const ativo = (href: string) =>
+    href === "/menu" ? pathname.startsWith("/menu") : pathname === href;
+
   return (
     <aside className="sidebar" style={{ fontSize: 14.5 }}>
       <div className="sidebar-logo">f</div>
@@ -47,18 +52,22 @@ export default function Sidebar() {
         <Link
           key={n.href}
           href={n.href}
-          className={`nav-item ${pathname === n.href ? "active" : ""}`}
+          className={`nav-item ${ativo(n.href) ? "active" : ""}`}
         >
           <span className="icon"><Icon name={n.icon} /></span>
           <span>{n.label}</span>
         </Link>
       ))}
       <div className="nav-divider" />
+      <button className="nav-item" onClick={() => openAdd()}>
+        <span className="icon"><Icon name="plus" /></span>
+        <span>adicionar</span>
+      </button>
       {QUICK.map((n) => (
         <Link
           key={n.href}
           href={n.href}
-          className={`nav-item ${pathname === n.href ? "active" : ""}`}
+          className={`nav-item ${ativo(n.href) ? "active" : ""}`}
         >
           <span className="icon"><Icon name={n.icon} /></span>
           <span>{n.label}</span>

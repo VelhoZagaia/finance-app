@@ -1,7 +1,7 @@
 {
   "version": 1,
   "settings": {
-    "fontSize": 22,
+    "fontSize": 20,
     "limiteAmarelo": 600,
     "saldoInicial": 4000,
     "dataReferencia": "2026-04-12"
@@ -208,6 +208,20 @@
           "tipo": "infinita"
         },
         "diaDoMes": 1
+      }
+    },
+    {
+      "id": "lanc_1797104135100_2noh2",
+      "descricao": "salgado",
+      "valor": 22,
+      "tipo": "diario",
+      "recorrencia": {
+        "tipo": "unica",
+        "intervalo": 1,
+        "inicio": "2026-12-12",
+        "fim": {
+          "tipo": "infinita"
+        }
       }
     }
   ],
