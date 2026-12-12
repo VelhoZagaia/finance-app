@@ -18,8 +18,8 @@ export default function AppShell({
   const zoom = fs / 14;
   return (
     <FontContext.Provider value={setFs}>
-      <div className="zoom-wrap" style={{ zoom, "--zoom": zoom } as React.CSSProperties}>
-        {children}
+      <div className="zoom-wrap">
+        <div style={{ zoom, "--zoom": zoom } as React.CSSProperties}>{children}</div>
       </div>
     </FontContext.Provider>
   );
