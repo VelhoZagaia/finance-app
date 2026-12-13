@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { brl, k, saldoClass } from "@/lib/data";
+import { brl, saldoClass } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -9,19 +9,21 @@ interface HorizonteData {
   meses: string[];
   dias: number[];
   matriz: number[][];
+  diasPorMes: number[];
+  anoMes: { ano: number; mes: number }[];
   hoje: string;
   limite: number;
 }
 
+const MESES_AHEAD_PADRAO = 8;
+
 export default function HorizontePage() {
-  const [mesesProjecao, setMesesProjecao] = useState(12);
+  const [mesesAhead, setMesesAhead] = useState(MESES_AHEAD_PADRAO);
   const [dados, setDados] = useState<HorizonteData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // índice do primeiro mês visível na tabela (deslocamento horizontal)
-  const [deslocamento, setDeslocamento] = useState(0);
-
-  const COLUNAS_VISIVEIS = 12;
+  const [modalAberto, setModalAberto] = useState(false);
+  const [rascunho, setRascunho] = useState(MESES_AHEAD_PADRAO);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,11 +32,11 @@ export default function HorizontePage() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`/api/horizonte?meses=${mesesProjecao}`);
+        const res = await fetch(`/api/horizonte?meses=${mesesAhead + 1}`);
         if (!res.ok) throw new Error("Erro ao carregar projeção");
         const data: HorizonteData = await res.json();
         if (!cancelled) setDados(data);
-      } catch (err) {
+      } catch {
         if (!cancelled) setError("Falha ao carregar dados");
       } finally {
         if (!cancelled) setLoading(false);
@@ -42,156 +44,141 @@ export default function HorizontePage() {
     }
 
     carregar();
-    return () => { cancelled = true; };
-  }, [mesesProjecao]);
+    return () => {
+      cancelled = true;
+    };
+  }, [mesesAhead]);
 
-  if (loading) return <div className="muted">Carregando...</div>;
-  if (error) return <div className="muted" style={{ color: "var(--red)" }}>{error}</div>;
-  if (!dados) return null;
+  // fecha o modal com Escape
+  useEffect(() => {
+    if (!modalAberto) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModalAberto(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [modalAberto]);
 
-  const { meses, dias, matriz, hoje, limite } = dados;
-
-  // Limitar o deslocamento para não ultrapassar o número de meses
-  const deslocamentoMax = Math.max(0, meses.length - COLUNAS_VISIVEIS);
-  const deslocAtual = Math.min(deslocamento, deslocamentoMax);
-
-  // Largura fixa de uma coluna de mês (em px) para o deslocamento animado
-  const COL_W = 64;
-  // coluna está dentro da janela visível?
-  const colunaAtiva = (mi: number) => mi >= deslocAtual && mi < deslocAtual + COLUNAS_VISIVEIS;
-
-  // Transform X para as colunas de mês (apenas elas se movem)
-  const transformX = `translateX(${-deslocAtual * COL_W}px)`;
-
-  // Avançar deslocamento (com clamp no máximo)
-  const avancar = (n: number) => {
-    setDeslocamento((prev) => Math.min(Math.max(prev + n, 0), deslocamentoMax));
+  const abrirModal = () => {
+    setRascunho(mesesAhead);
+    setModalAberto(true);
   };
 
-  // Analisar situação futura para mensagens de apoio (usa todos os meses projetados)
-  let mensagemApoio = "";
-  let classeMensagem = "muted";
+  const aplicar = (e: React.FormEvent) => {
+    e.preventDefault();
+    const v = Math.max(1, Math.min(960, Number(rascunho) || MESES_AHEAD_PADRAO));
+    setMesesAhead(v);
+    setModalAberto(false);
+  };
 
-  let temNegativo = false;
-  let temPositivoAcimaLimite = false;
-  let primeiroNegativoMes = -1;
-  let mesesPositivos = 0;
-
-  for (let mi = 0; mi < meses.length; mi++) {
-    const ultimoDiaIdx = Math.min(dias.length - 1, 27);
-    const saldo = matriz[ultimoDiaIdx]?.[mi] ?? 0;
-
-    if (saldo < 0) {
-      temNegativo = true;
-      if (primeiroNegativoMes === -1) primeiroNegativoMes = mi;
-    }
-    if (saldo > limite) temPositivoAcimaLimite = true;
-    if (saldo > 0) mesesPositivos++;
-  }
-
-  if (temNegativo) {
-    const mesNome = meses[primeiroNegativoMes];
-    mensagemApoio = `⚠️ Alerta: saldo negativo projetado a partir de ${mesNome}.`;
-    classeMensagem = "negativo";
-  } else if (temPositivoAcimaLimite) {
-    mensagemApoio = `✅ Saldo saudável: positivo acima do limite por ${mesesPositivos} de ${meses.length} meses.`;
-    classeMensagem = "positivo";
-  } else {
-    mensagemApoio = `ℹ️ Saldo positivo, mas próximo do limite (amarelo) por ${mesesPositivos} de ${meses.length} meses.`;
-    classeMensagem = "atencao";
-  }
+  const totalMeses = dados?.meses.length ?? mesesAhead + 1;
+  const hojeDia = dados ? Number(dados.hoje.slice(8, 10)) : -1;
 
   return (
-    <div className="horizonte-page">
-      {/* 1. Header "horizonte de saldos" - sticky top: 0 */}
-      <header className="horizonte-header">
-        <h1 className="page-title">horizonte de saldos</h1>
-      </header>
-
-      {/* 2. Slider "meses à frente:" - sticky abaixo do header */}
-      <div className="horizonte-slider-sticky">
-        <label htmlFor="meses-projecao">meses à frente:</label>
-        <input
-          id="meses-projecao"
-          type="range"
-          min="1"
-          max="600"
-          value={mesesProjecao}
-          onChange={(e) => {
-            setMesesProjecao(Number(e.target.value));
-            setDeslocamento(0);
-          }}
-          aria-label="meses de projeção"
-        />
-        <span>{mesesProjecao}</span>
-      </div>
-
-      {/* 3. Navegação horizontal - sticky abaixo do slider */}
-      {meses.length > COLUNAS_VISIVEIS && (
-        <nav className="horizonte-nav-sticky" aria-label="Navegação horizontal da projeção">
-          <button onClick={() => avancar(-1)} disabled={deslocAtual <= 0} aria-label="voltar 1 mês">−1</button>
-          <button onClick={() => avancar(-5)} disabled={deslocAtual <= 0} aria-label="voltar 5 meses">−5</button>
-          <button onClick={() => avancar(-10)} disabled={deslocAtual <= 0} aria-label="voltar 10 meses">−10</button>
-          <span className="nav-counter">
-            mostrando {deslocAtual + 1} a {Math.min(deslocAtual + COLUNAS_VISIVEIS, meses.length)} de {meses.length} meses
-          </span>
-          <button onClick={() => avancar(10)} disabled={deslocAtual >= deslocamentoMax} aria-label="avançar 10 meses">+10</button>
-          <button onClick={() => avancar(5)} disabled={deslocAtual >= deslocamentoMax} aria-label="avançar 5 meses">+5</button>
-          <button onClick={() => avancar(1)} disabled={deslocAtual >= deslocamentoMax} aria-label="avançar 1 mês">+1</button>
-        </nav>
-      )}
-
-      {/* 4. Tabela com thead sticky e coluna dia sticky horizontal */}
-      <div className="horizonte-wrap">
-        <table className="horizonte">
-          <thead>
-            <tr>
-              <th className="day-column">dia</th>
-              {meses.map((m, mi) => (
-                <th
-                  key={m}
-                  className="horizonte-col month-col"
-                  style={{
-                    transform: transformX,
-                    transition: "transform 0.3s ease, opacity 0.3s ease",
-                    opacity: colunaAtiva(mi) ? 1 : 0,
-                  }}
+    <div className="horizonte-wrapper">
+      <table className="horizonte-grid">
+        <thead>
+          <tr>
+            <th className="hz-top-header" colSpan={totalMeses}>
+              <div className="hz-header-pinned">
+                <span className="page-title">horizonte de saldos</span>
+                <button
+                  className="hz-gear"
+                  onClick={abrirModal}
+                  title="configurar horizonte de meses"
+                  aria-label="configurar horizonte"
                 >
-                  {m}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {dias.map((d, i) => (
-              <tr key={d}>
-                <td className="day-column">{d}</td>
-                {matriz[i].map((v, mi) => (
-                  <td
-                    key={mi}
-                    className={`${saldoClass(v, limite)} horizonte-col month-col`}
-                    style={{
-                      transform: transformX,
-                      transition: "transform 0.3s ease, opacity 0.3s ease",
-                      opacity: colunaAtiva(mi) ? 1 : 0,
-                    }}
-                  >
-                    {k(v)}
-                  </td>
-                ))}
-              </tr>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                  </svg>
+                </button>
+              </div>
+            </th>
+          </tr>
+          <tr>
+            {dados?.meses.map((m, mi) => (
+              <th key={m} className={"hz-month" + (mi === 0 ? " hz-current" : "")}>
+                {m}
+              </th>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </tr>
+        </thead>
+        <tbody>
+          {dados?.dias.map((dia, di) => (
+            <tr key={dia}>
+              {dados.meses.map((_, mi) => {
+                if (dia > dados.diasPorMes[mi]) {
+                  return <td key={mi} className="hz-empty" />;
+                }
+                const { ano, mes } = dados.anoMes[mi];
+                const dow = new Date(ano, mes, dia).getDay();
+                const isToday = mi === 0 && dia === hojeDia;
+                const isWeekend = dow === 0 || dow === 6;
+                const v = dados.matriz[di]?.[mi] ?? 0;
+                return (
+                  <td key={mi}>
+                    <div className="hz-cell-split">
+                      <div className={"hz-day" + (isToday ? " hz-today" : isWeekend ? " hz-weekend" : "")}>{dia}</div>
+                      <div className={"hz-value " + saldoClass(v, dados.limite)}>{brl(v)}</div>
+                    </div>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
 
-      <p className={`muted ${classeMensagem}`} style={{ marginTop: 16, fontSize: 12, fontWeight: 500 }}>
-        {mensagemApoio}
-      </p>
+      {loading && <p className="horizonte-status">Carregando...</p>}
+      {error && <p className="horizonte-status" style={{ color: "var(--red)" }}>{error}</p>}
 
-      <p className="muted" style={{ marginTop: 8, fontSize: 11 }}>
-        projeção a partir de {hoje} · valores em milhares (K) · verde = saldo positivo acima de {brl(limite)}, amarelo = positivo até {brl(limite)}, vermelho = negativo, cinza = zero.
-      </p>
+      {modalAberto && (
+        <div className="hz-modal-backdrop" onClick={() => setModalAberto(false)}>
+          <div
+            className="hz-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="configModalTitle"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="hz-modal-header">
+              <h2 className="hz-modal-title" id="configModalTitle">configurar horizonte</h2>
+              <button className="hz-modal-close" onClick={() => setModalAberto(false)} aria-label="fechar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+            <form className="hz-modal-body" onSubmit={aplicar}>
+              <div className="hz-input-group">
+                <label htmlFor="monthsAhead">Meses à frente (além do mês atual)</label>
+                <input
+                  id="monthsAhead"
+                  type="number"
+                  className="hz-months-input"
+                  min={1}
+                  max={960}
+                  value={rascunho}
+                  onChange={(e) => setRascunho(Number(e.target.value))}
+                  required
+                  autoFocus
+                />
+                <span className="hz-helper">Mínimo: 1 mês • Máximo: 960 meses (80 anos)</span>
+                <div className="hz-pills">
+                  {[12, 60, 240, 960].map((v) => (
+                    <button key={v} type="button" className="hz-pill" onClick={() => setRascunho(v)}>
+                      +{v}m
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button type="submit" className="hz-apply">aplicar horizonte</button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

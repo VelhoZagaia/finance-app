@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { createEntry } from "@/lib/actions";
+import { createEntry, updateEntry } from "@/lib/actions";
+import { brlPlain } from "@/lib/data";
 import TipoIcon from "./TipoIcon";
+import type { EditCard } from "./AddModalProvider";
 import type { TipoLancamento, TipoRecorrencia } from "@/lib/types";
 
 const TIPOS: { value: TipoLancamento; label: string }[] = [
@@ -53,13 +55,20 @@ const svgProps = {
 
 export default function AddModal({
   prefill,
+  edit,
   onFechar,
 }: {
-  prefill: { iso?: string; tipo?: TipoLancamento };
+  prefill?: { iso?: string; tipo?: TipoLancamento };
+  edit?: EditCard;
   onFechar: () => void;
 }) {
-  const [tipo, setTipo] = useState<TipoLancamento>(prefill.tipo ?? "saida");
-  const [recTipo, setRecTipo] = useState<TipoRecorrencia>("unica");
+  const rec = edit?.recorrencia;
+  const [tipo, setTipo] = useState<TipoLancamento>(edit?.tipo ?? prefill?.tipo ?? "saida");
+  const [recTipo, setRecTipo] = useState<TipoRecorrencia>(rec?.tipo ?? "unica");
+
+  const labelTipo = TIPOS.find((t) => t.value === tipo)?.label ?? tipo;
+  const labelRec = RECORRENCIAS.find((r) => r.value === recTipo)?.label ?? recTipo;
+  const titulo = edit ? "editar" : "adicionar";
 
   return (
     <div className="modal-backdrop" onClick={onFechar}>
@@ -71,7 +80,7 @@ export default function AddModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h2 className="modal-title" id="modalTitle">adicionar</h2>
+          <h2 className="modal-title" id="modalTitle">{titulo}</h2>
           <button className="modal-close" onClick={onFechar} aria-label="fechar">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18" />
@@ -83,10 +92,28 @@ export default function AddModal({
         <form
           className="modal-body"
           action={async (fd) => {
-            await createEntry(fd);
+            if (edit) await updateEntry(fd);
+            else await createEntry(fd);
             onFechar();
           }}
         >
+          {edit && <input type="hidden" name="id" value={edit.id} />}
+          {rec && <input type="hidden" name="intervalo" value={Math.max(1, rec.intervalo || 1)} />}
+          {rec?.diaDoMes != null && <input type="hidden" name="diaDoMes" value={rec.diaDoMes} />}
+          {rec && rec.fim.tipo === "parcelas" && (
+            <>
+              <input type="hidden" name="fimTipo" value="parcelas" />
+              <input type="hidden" name="parcelas" value={rec.fim.parcelas} />
+            </>
+          )}
+          {rec && rec.fim.tipo === "data" && (
+            <>
+              <input type="hidden" name="fimTipo" value="data" />
+              <input type="hidden" name="fimData" value={rec.fim.data} />
+            </>
+          )}
+          {rec && rec.fim.tipo === "infinita" && <input type="hidden" name="fimTipo" value="infinita" />}
+
           {/* valor */}
           <div className="modal-row">
             <div className="modal-row-left">
@@ -104,32 +131,33 @@ export default function AddModal({
                 className="modal-input"
                 placeholder="0,00"
                 inputMode="decimal"
+                defaultValue={edit ? brlPlain(edit.valor) : ""}
                 required
                 autoFocus
               />
             </div>
           </div>
 
-          {/* tipo */}
-          <div className="modal-row">
+          {/* tipo — linha inteira abre o seletor */}
+          <div className="modal-row modal-select-row">
             <div className="modal-row-left">
               <IconeLinha>
                 <TipoIcon tipo={tipo} size={20} />
               </IconeLinha>
-              <div className="modal-select-wrap">
-                <select
-                  name="tipo"
-                  className="modal-select"
-                  value={tipo}
-                  onChange={(e) => setTipo(e.target.value as TipoLancamento)}
-                >
-                  {TIPOS.map((t) => (
-                    <option key={t.value} value={t.value}>{t.label}</option>
-                  ))}
-                </select>
-              </div>
+              <span className="modal-select-label">{labelTipo}</span>
             </div>
             <div className="modal-chev"><Chevron /></div>
+            <select
+              name="tipo"
+              className="modal-select-overlay"
+              value={tipo}
+              onChange={(e) => setTipo(e.target.value as TipoLancamento)}
+              aria-label="tipo do lançamento"
+            >
+              {TIPOS.map((t) => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
           </div>
 
           {/* descrição */}
@@ -145,6 +173,7 @@ export default function AddModal({
                 name="descricao"
                 className="modal-input"
                 placeholder="descrição"
+                defaultValue={edit?.descricao ?? ""}
                 required
               />
             </div>
@@ -169,14 +198,14 @@ export default function AddModal({
                 type="date"
                 name="inicio"
                 className="modal-date"
-                defaultValue={prefill.iso ?? hojeISO()}
+                defaultValue={edit ? rec?.inicio : prefill?.iso ?? hojeISO()}
                 required
               />
             </div>
           </div>
 
-          {/* repetição */}
-          <div className="modal-row">
+          {/* repetição — linha inteira abre o seletor */}
+          <div className="modal-row modal-select-row">
             <div className="modal-row-left">
               <IconeLinha>
                 <svg {...svgProps}>
@@ -188,20 +217,20 @@ export default function AddModal({
                   <polyline points="19 13 19 16 16 16" />
                 </svg>
               </IconeLinha>
-              <div className="modal-select-wrap">
-                <select
-                  name="recTipo"
-                  className="modal-select"
-                  value={recTipo}
-                  onChange={(e) => setRecTipo(e.target.value as TipoRecorrencia)}
-                >
-                  {RECORRENCIAS.map((r) => (
-                    <option key={r.value} value={r.value}>{r.label}</option>
-                  ))}
-                </select>
-              </div>
+              <span className="modal-select-label">{labelRec}</span>
             </div>
             <div className="modal-chev"><Chevron /></div>
+            <select
+              name="recTipo"
+              className="modal-select-overlay"
+              value={recTipo}
+              onChange={(e) => setRecTipo(e.target.value as TipoRecorrencia)}
+              aria-label="recorrência"
+            >
+              {RECORRENCIAS.map((r) => (
+                <option key={r.value} value={r.value}>{r.label}</option>
+              ))}
+            </select>
           </div>
 
           {/* tags */}
@@ -218,11 +247,12 @@ export default function AddModal({
                 name="tag"
                 className="modal-input"
                 placeholder="tags"
+                defaultValue={edit?.tag ?? ""}
               />
             </div>
           </div>
 
-          <button type="submit" className="modal-submit">adicionar</button>
+          <button type="submit" className="modal-submit">{edit ? "salvar" : "adicionar"}</button>
         </form>
       </div>
     </div>

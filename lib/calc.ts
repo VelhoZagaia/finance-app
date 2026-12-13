@@ -321,7 +321,13 @@ export function projectHorizonte(
   meses = 12,
   maxDias = 28,
   previsao = 0,
-): { meses: string[]; dias: number[]; matriz: number[][] } {
+): {
+  meses: string[];
+  dias: number[];
+  matriz: number[][];
+  diasPorMes: number[];
+  anoMes: { ano: number; mes: number }[];
+} {
   const from = parseISO(fromISO_);
   const startAno = from.getFullYear();
   const startMes = from.getMonth();
@@ -389,7 +395,9 @@ export function projectHorizonte(
     }
   }
 
-  return { meses: mesesLabels, dias, matriz };
+  const diasPorMes = mesRef.map((r) => daysInMonth(r.ano, r.mes));
+
+  return { meses: mesesLabels, dias, matriz, diasPorMes, anoMes: mesRef };
 }
 
 // ---------------------------------------------------------------------------

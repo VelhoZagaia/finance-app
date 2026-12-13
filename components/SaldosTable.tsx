@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { brl, brlPlain, saldoClass } from "@/lib/data";
-import type { Recorrencia, TipoLancamento, TipoRecorrencia } from "@/lib/types";
-import { updateEntry, deleteOccurrence, deleteOccurrenceAndFuture } from "@/lib/actions";
+import { brl, saldoClass } from "@/lib/data";
+import type { Recorrencia, TipoLancamento } from "@/lib/types";
+import { deleteOccurrence, deleteOccurrenceAndFuture } from "@/lib/actions";
 import TipoIcon from "./TipoIcon";
 import { useAddModal } from "./AddModalProvider";
 
@@ -141,7 +141,10 @@ function Grupo({
           <td>{r.dia}</td>
           {COLUNAS.map((c) => {
             const valor = r[c.campo];
-            const classe = c.campo === "entradas" ? "pos" : c.campo === "saidas" ? "neg" : "num";
+            const classe =
+              c.campo === "entradas" ? "pos" :
+              c.campo === "saidas" || c.campo === "diarios" ? "neg" :
+              "num";
             // Dia futuro sem gasto real: mostra a previsão em cinza (guia de
             // orçamento). Hoje/passado ficam zerados ("—") até serem lançados.
             const ehPrevisao = c.tipo === "diario" && previsaoNoDia(r);
@@ -165,7 +168,11 @@ function Grupo({
                     onClick={() => onAbrir(r.iso, c.tipo)}
                     title="ver lançamentos"
                   >
-                    {valor ? brl(valor) : ehPrevisao ? <span className="forecast">{brl(previsaoDiaria)}</span> : "—"}
+                    {valor
+                      ? brl(valor)
+                      : ehPrevisao
+                        ? <span className="forecast">{brl(previsaoDiaria)}</span>
+                        : <span className="cell-zero">{brl(0)}</span>}
                   </button>
                 </div>
               </td>
@@ -241,22 +248,6 @@ function Drawer({
   );
 }
 
-const TIPOS: { value: TipoLancamento; label: string }[] = [
-  { value: "entrada", label: "entrada" },
-  { value: "saida", label: "saída" },
-  { value: "diario", label: "diário" },
-  { value: "economia", label: "economia" },
-  { value: "cartao", label: "cartão" },
-];
-
-const RECORRENCIAS: { value: TipoRecorrencia; label: string }[] = [
-  { value: "unica", label: "única" },
-  { value: "diaria", label: "diária" },
-  { value: "semanal", label: "semanal" },
-  { value: "mensal", label: "mensal" },
-  { value: "anual", label: "anual" },
-];
-
 function resumeRecorrencia(r: Recorrencia): string {
   const nome =
     r.tipo === "unica" ? "única" :
@@ -271,140 +262,42 @@ function resumeRecorrencia(r: Recorrencia): string {
 }
 
 function LaunchCard({ card }: { card: CardData }) {
-  const [editando, setEditando] = useState(false);
+  const { openEdit } = useAddModal();
   const sinal = card.tipo === "entrada" ? 1 : -1;
   const recorrente = card.recorrencia.tipo !== "unica";
 
   return (
     <div className="launch-card">
-      {!editando ? (
-        <>
-          <div className="launch-card-head">
-            <div className="launch-main">
-              <div className="launch-desc">
-                <TipoIcon tipo={card.tipo} size={15} />
-                <span>{card.descricao}</span>
-              </div>
-              <div className="launch-meta">
-                {card.tipo}{card.tag ? ` · ${card.tag}` : ""} · {resumeRecorrencia(card.recorrencia)}
-              </div>
-            </div>
-            <div className="launch-val" style={{ color: sinal > 0 ? "var(--green)" : "var(--red)" }}>
-              {brl(sinal * card.valor)}
-            </div>
+      <div className="launch-card-head">
+        <div className="launch-main">
+          <div className="launch-desc">
+            <TipoIcon tipo={card.tipo} size={15} />
+            <span>{card.descricao}</span>
           </div>
-
-          <div className="launch-actions">
-            <button type="button" className="btn-link" onClick={() => setEditando(true)}>editar</button>
-            <form action={deleteOccurrence}>
-              <input type="hidden" name="id" value={card.id} />
-              <input type="hidden" name="data" value={card.data} />
-              <button type="submit" className="btn-link danger">excluir só este</button>
-            </form>
-            {recorrente && (
-              <form action={deleteOccurrenceAndFuture}>
-                <input type="hidden" name="id" value={card.id} />
-                <input type="hidden" name="data" value={card.data} />
-                <button type="submit" className="btn-link danger">este e os próximos</button>
-              </form>
-            )}
+          <div className="launch-meta">
+            {card.tipo}{card.tag ? ` · ${card.tag}` : ""} · {resumeRecorrencia(card.recorrencia)}
           </div>
-        </>
-      ) : (
-        <CardEditor card={card} onCancelar={() => setEditando(false)} />
-      )}
-    </div>
-  );
-}
-
-function CardEditor({ card, onCancelar }: { card: CardData; onCancelar: () => void }) {
-  const r = card.recorrencia;
-  const [recTipo, setRecTipo] = useState<TipoRecorrencia>(r.tipo);
-  const [fimTipo, setFimTipo] = useState(r.fim.tipo);
-
-  return (
-    <form action={updateEntry} className="card-editor">
-      <input type="hidden" name="id" value={card.id} />
-      <div className="form-row">
-        <label className="form-field">
-          <span>descrição</span>
-          <input name="descricao" defaultValue={card.descricao} required />
-        </label>
-        <label className="form-field">
-          <span>valor (R$)</span>
-          <input name="valor" inputMode="decimal" defaultValue={brlPlain(card.valor)} required />
-        </label>
-      </div>
-      <div className="form-row">
-        <label className="form-field">
-          <span>tipo</span>
-          <select name="tipo" defaultValue={card.tipo}>
-            {TIPOS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
-        </label>
-        <label className="form-field">
-          <span>tag</span>
-          <input name="tag" defaultValue={card.tag ?? ""} />
-        </label>
+        </div>
+        <div className="launch-val" style={{ color: sinal > 0 ? "var(--green)" : "var(--red)" }}>
+          {brl(sinal * card.valor)}
+        </div>
       </div>
 
-      <fieldset className="form-fieldset">
-        <legend>recorrência</legend>
-        <div className="form-row">
-          <label className="form-field">
-            <span>tipo</span>
-            <select name="recTipo" value={recTipo} onChange={(e) => setRecTipo(e.target.value as TipoRecorrencia)}>
-              {RECORRENCIAS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
-            </select>
-          </label>
-          <label className="form-field">
-            <span>a cada</span>
-            <input name="intervalo" type="number" min={1} defaultValue={r.intervalo} />
-          </label>
-        </div>
-        <div className="form-row">
-          <label className="form-field">
-            <span>{recTipo === "unica" ? "data" : "1ª ocorrência"}</span>
-            <input name="inicio" type="date" defaultValue={r.inicio} required />
-          </label>
-          {recTipo === "mensal" && (
-            <label className="form-field">
-              <span>dia do mês</span>
-              <input name="diaDoMes" type="number" min={1} max={31} defaultValue={r.diaDoMes ?? ""} />
-            </label>
-          )}
-        </div>
-
-        {recTipo !== "unica" && (
-          <div className="form-row">
-            <label className="form-field">
-              <span>termina</span>
-              <select name="fimTipo" value={fimTipo} onChange={(e) => setFimTipo(e.target.value as typeof fimTipo)}>
-                <option value="infinita">infinito</option>
-                <option value="parcelas">após N parcelas</option>
-                <option value="data">em uma data</option>
-              </select>
-            </label>
-            {fimTipo === "parcelas" && (
-              <label className="form-field">
-                <span>parcelas</span>
-                <input name="parcelas" type="number" min={1} defaultValue={r.fim.tipo === "parcelas" ? r.fim.parcelas : 12} />
-              </label>
-            )}
-            {fimTipo === "data" && (
-              <label className="form-field">
-                <span>data final</span>
-                <input name="fimData" type="date" defaultValue={r.fim.tipo === "data" ? r.fim.data : ""} />
-              </label>
-            )}
-          </div>
+      <div className="launch-actions">
+        <button type="button" className="btn-link" onClick={() => openEdit(card)}>editar</button>
+        <form action={deleteOccurrence}>
+          <input type="hidden" name="id" value={card.id} />
+          <input type="hidden" name="data" value={card.data} />
+          <button type="submit" className="btn-link danger">excluir só este</button>
+        </form>
+        {recorrente && (
+          <form action={deleteOccurrenceAndFuture}>
+            <input type="hidden" name="id" value={card.id} />
+            <input type="hidden" name="data" value={card.data} />
+            <button type="submit" className="btn-link danger">este e os próximos</button>
+          </form>
         )}
-      </fieldset>
-
-      <div className="card-editor-actions">
-        <button type="submit" className="btn-primary">salvar</button>
-        <button type="button" className="btn-link" onClick={onCancelar}>cancelar</button>
       </div>
-    </form>
+    </div>
   );
 }
