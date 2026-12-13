@@ -1,6 +1,6 @@
 import { readDb } from "@/lib/db";
 import { ledgerFor, groupByMonth, occurrencesOf, todayISO, toISO, previsaoDiaria } from "@/lib/calc";
-import { brl, MESES } from "@/lib/data";
+import { brl, MESES, MESES_FULL } from "@/lib/data";
 import type { TipoLancamento } from "@/lib/types";
 import SaldosTable, { type CardData, type GrupoData } from "@/components/SaldosTable";
 import RangePicker from "@/components/RangePicker";
@@ -74,7 +74,7 @@ export default async function SaldosPage({
   // groupByMonth usa `mes` 0-11.
   const grupos: GrupoData[] = meses.map((m) => ({
     key: `${m.ano}-${m.mes}`,
-    mesLabel: `${MESES[m.mes]}/${String(m.ano).slice(2)}`,
+    mesLabel: `${MESES_FULL[m.mes]} de ${m.ano}`,
     rows: m.rows.map((r) => ({
       ...r,
       iso: toISO(new Date(m.ano, m.mes, r.dia)),
@@ -87,8 +87,8 @@ export default async function SaldosPage({
 
   return (
     <div>
-      <div className="page-head">
-        <h1 className="page-title" style={{ margin: 0 }}>saldos</h1>
+      <div className="saldos-toolbar">
+        <h1 className="page-title">saldos</h1>
         <RangePicker label={faixaLabel} de={toYMStr(de)} ate={toYMStr(ate)} />
       </div>
 

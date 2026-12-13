@@ -3,7 +3,7 @@ import type { TipoLancamento } from "@/lib/types";
 const SRC: Record<TipoLancamento, string> = {
   entrada: "/icons/entrada.webp",
   saida: "/icons/saida.webp",
-  diario: "/icons/saida.webp",
+  diario: "/icons/diario.webp",
   economia: "/icons/economia.webp",
   cartao: "/icons/cartao.webp",
 };

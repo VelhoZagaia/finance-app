@@ -1,121 +1,89 @@
 import { readDb } from "@/lib/db";
-import { ledgerFor, groupByMonth, daysInMonth, toISO, previsaoDiaria } from "@/lib/calc";
-import { brl, MESES_FULL } from "@/lib/data";
-import TipoIcon from "@/components/TipoIcon";
+import { ledgerFor, groupByMonth, daysInMonth, toISO, previsaoDiaria, occurrencesOf } from "@/lib/calc";
+import { MESES_FULL } from "@/lib/data";
+import type { TipoLancamento } from "@/lib/types";
+import TotaisView, { type Movimento } from "@/components/TotaisView";
 
 export const dynamic = "force-dynamic";
 
-export default async function TotaisPage() {
-  const db = await readDb();
-  const hoje = new Date();
-  const ano = hoje.getFullYear();
-  const mes0 = hoje.getMonth();
+const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-  const fimDoMes = toISO(new Date(ano, mes0 + 1, 0));
-  const ledger = ledgerFor(db, fimDoMes);
+export default async function TotaisPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string }>;
+}) {
+  const sp = await searchParams;
+  const hoje = new Date();
+
+  let ano = hoje.getFullYear();
+  let mes0 = hoje.getMonth();
+  if (sp.mes && YM.test(sp.mes)) {
+    const [a, m] = sp.mes.split("-").map(Number);
+    ano = a;
+    mes0 = m - 1;
+  }
+
+  const db = await readDb();
+  const inicio = new Date(ano, mes0, 1);
+  const fim = new Date(ano, mes0 + 1, 0);
+  const ledger = ledgerFor(db, toISO(fim), toISO(inicio));
   const mes = groupByMonth(ledger).find((m) => m.ano === ano && m.mes === mes0);
 
-  const total = mes?.total ?? { entradas: 0, saidas: 0, diarios: 0, economias: 0, cartao: 0, saldo: db.settings.saldoInicial };
-  const saldoFim = total.saldo;
-  const performance = saldoFim - db.settings.saldoInicial;
-  const custoDeVida = total.saidas + total.diarios + total.cartao;
-  const economizadoPct = total.entradas > 0 ? ((total.economias / total.entradas) * 100) : 0;
+  const total = mes?.total ?? {
+    entradas: 0, saidas: 0, diarios: 0, economias: 0, cartao: 0, saldo: db.settings.saldoInicial,
+  };
 
   const diasNoMes = daysInMonth(ano, mes0);
-  const diaHoje = hoje.getDate();
-  const diasRestantes = Math.max(0, diasNoMes - diaHoje);
-  const mediaDiaria = diaHoje > 0 ? (total.saidas + total.diarios + total.cartao) / diaHoje : 0;
+  const mesIdx = ano * 12 + mes0;
+  const atualIdx = hoje.getFullYear() * 12 + hoje.getMonth();
+  // dias corridos até agora no mês e dias restantes (previsão):
+  // futuro -> mês inteiro restante; passado -> nenhum dia restante; atual -> o que falta.
+  let diasCorridos: number;
+  let diasRestantes: number;
+  if (mesIdx > atualIdx) {
+    diasCorridos = 0;
+    diasRestantes = diasNoMes;
+  } else if (mesIdx === atualIdx) {
+    diasCorridos = hoje.getDate();
+    diasRestantes = diasNoMes - hoje.getDate();
+  } else {
+    diasCorridos = diasNoMes;
+    diasRestantes = 0;
+  }
   const valorDiario = previsaoDiaria(db.gastosVariaveis);
   const previsto = diasRestantes * valorDiario;
 
+  // Lançamentos individuais do mês (para o drawer "ver todas").
+  const inicioISO = toISO(inicio);
+  const fimISO = toISO(fim);
+  const movimentos: Movimento[] = [];
+  for (const entry of db.entries) {
+    for (const oc of occurrencesOf(entry, inicioISO, fimISO)) {
+      movimentos.push({
+        id: oc.entryId,
+        data: oc.data,
+        tipo: oc.tipo as TipoLancamento,
+        descricao: oc.descricao,
+        valor: oc.valor,
+        tag: oc.tag,
+        recorrencia: oc.recorrencia,
+      });
+    }
+  }
+  movimentos.sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+
   return (
-    <div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
-        <h1 className="page-title" style={{ margin: 0 }}>totais</h1>
-        <span className="range-pill">
-          {MESES_FULL[mes0]}/{ano}
-        </span>
-      </div>
-
-      <h2 style={{ fontSize: 13, color: "var(--text-soft)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 12 }}>
-        cálculos do mês
-      </h2>
-
-      <div className="kpi-grid">
-        <div className="kpi">
-          <div className="label">performance</div>
-          <div className="value" style={{ color: performance >= 0 ? "var(--green)" : "var(--red)" }}>{brl(performance)}</div>
-          <div className="hint">saldo final − saldo inicial do período</div>
-        </div>
-        <div className="kpi">
-          <div className="label">economizado</div>
-          <div className="value">{economizadoPct.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</div>
-          <div className="hint" style={{ color: economizadoPct < 10 ? "var(--yellow)" : "var(--green)" }}>
-            {economizadoPct < 10 ? "abaixo do ideal" : "dentro do ideal"}
-          </div>
-        </div>
-        <div className="kpi">
-          <div className="label">custo de vida</div>
-          <div className="value">{brl(custoDeVida)}</div>
-          <div className="hint" style={{ color: custoDeVida <= total.entradas ? "var(--green)" : "var(--red)" }}>
-            {custoDeVida <= total.entradas ? "dentro da renda" : "acima da renda"}
-          </div>
-        </div>
-        <div className="kpi">
-          <div className="label">média diária</div>
-          <div className="value">{brl(mediaDiaria)}</div>
-          <div className="hint">referência {brl(valorDiario)}</div>
-        </div>
-      </div>
-
-      <h2 style={{ fontSize: 13, color: "var(--text-soft)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 12 }}>
-        fluxo do mês
-      </h2>
-
-      <div className="flow-grid">
-        <div className="flow-item">
-          <div className="label"><TipoIcon tipo="entrada" />receitas</div>
-          <div className="value" style={{ color: "var(--green)" }}>{brl(total.entradas)}</div>
-        </div>
-        <div className="flow-item">
-          <div className="label"><TipoIcon tipo="saida" />despesas</div>
-          <div className="value" style={{ color: "var(--red)" }}>{brl(total.saidas)}</div>
-        </div>
-        <div className="flow-item">
-          <div className="label"><TipoIcon tipo="diario" />diários</div>
-          <div className="value">{brl(total.diarios)}</div>
-        </div>
-        <div className="flow-item">
-          <div className="label"><TipoIcon tipo="economia" />economias</div>
-          <div className="value">{brl(total.economias)}</div>
-        </div>
-        <div className="flow-item">
-          <div className="label"><TipoIcon tipo="cartao" />cartão</div>
-          <div className="value">{brl(total.cartao)}</div>
-        </div>
-      </div>
-
-      <div className="predict-box">
-        <div>
-          <div className="label">previsão de orçamento diário mensal</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 6 }}>
-            <div>
-              <div className="label" style={{ fontSize: 11 }}>dias restantes</div>
-              <div className="value">{diasRestantes}</div>
-            </div>
-            <div className="mult">×</div>
-            <div>
-              <div className="label" style={{ fontSize: 11 }}>valor diário</div>
-              <div className="value">{brl(valorDiario)}</div>
-            </div>
-            <div className="mult">=</div>
-            <div>
-              <div className="label" style={{ fontSize: 11 }}>total previsto</div>
-              <div className="total">{brl(previsto)}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <TotaisView
+      mesLabel={`${MESES_FULL[mes0]}/${ano}`}
+      mesAtual={`${ano}-${String(mes0 + 1).padStart(2, "0")}`}
+      total={total}
+      diasCorridos={diasCorridos}
+      diasNoMes={diasNoMes}
+      diasRestantes={diasRestantes}
+      valorDiario={valorDiario}
+      previsto={previsto}
+      movimentos={movimentos}
+    />
   );
 }

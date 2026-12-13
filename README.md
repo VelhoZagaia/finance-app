@@ -28,9 +28,30 @@ Aplicativo pessoal de finanças construído com Next.js (App Router) + React 19 
 - Limite amarelo para classificação dos saldos positivos.
 - Saldo inicial e data de referência.
 
-### 5. Outros
+### 5. Totais (`/totais`)
+Resumo financeiro do mês selecionado, organizado em blocos verticais. O mês fica na URL (`?mes=YYYY-MM`), então o link é compartilhável e a navegação `‹ mês ›` no topo atualiza tudo.
+
+**Cálculos do mês** — quatro cartões:
+- **performance** — resultado líquido previsto: `entradas − saídas − diários − economias − cartão − previsão de diário`. Legenda "sobrou/faltou dinheiro" conforme o sinal.
+- **economizado** — percentual das entradas destinado a economias (`economias ÷ entradas`), com barra de progresso e meta de **20%** ("dentro/abaixo do ideal").
+- **custo de vida** — `saídas + diários + cartão + previsão de diário`. Legenda "dentro/acima da renda" comparando com as entradas.
+- **diário médio** — média dos diários lançados até agora (`diários ÷ dias corridos`), com a meta diária de referência (gasto variável mensal ÷ 30).
+
+**Movimentações do mês** — linha por categoria (entradas, saídas, diários, economias, gastos com cartão) com o total do mês. O botão **"ver todas"** abre o drawer lateral com **cada lançamento individual** do período (ícone, descrição, data, valor, recorrência/parcelas e tags), além de:
+- filtro por categoria no topo;
+- botão **+** para adicionar um lançamento no mês;
+- menu `⋮` por lançamento com **editar**, **excluir só este** e **este e os próximos** (para recorrências).
+
+**Previsão de diários do mês** — projeta o restante do mês multiplicando a meta diária pelos dias restantes:
+- mês futuro → mês inteiro (ex.: janeiro = ×31);
+- mês atual → dias que faltam até o fim do mês;
+- mês passado → ×0.
+Esse valor alimenta automaticamente performance e custo de vida.
+
+Ícones das categorias vêm de `/public/icons` (entrada, saída, diário, economia, cartão); o **diário projetado** aparece com um círculo tracejado fúcsia em volta.
+
+### 6. Outros
 - `/hoje` — resumo do dia corrente com saldo acumulado e movimentos.
-- `/totais` — cards e previsões de fluxo.
 - `/tags` — agrupamento por tags.
 - `/adicionar` — formulário para novo lançamento (entrada, saída, diário, economia, cartão) com recorrência.
 
@@ -63,15 +84,17 @@ app/
   saldos/          -> página de saldos mensais
   horizonte/       -> página de projeção futura (slider 1-600 meses)
   hoje/            -> resumo do dia
-  totais/          -> totais e previsões
+  totais/          -> resumo do mês (indicadores, movimentações e previsão)
   tags/            -> lançamentos por tag
   menu/            -> menu de categorias
   adicionar/       -> novo lançamento
   configuracoes/   -> ajustes do app (fonte, limite, saldo inicial)
   api/horizonte/   -> API route que serve dados da projeção
 components/
-  Sidebar.tsx      -> navegação lateral (com scroll)
+  Sidebar.tsx      -> navegação lateral retrátil
   RangePicker.tsx  -> seletor de faixa de meses
+  SaldosTable.tsx  -> tabela de saldos em blocos mensais (drawer de lançamentos)
+  TotaisView.tsx   -> indicadores do mês, movimentações e drawer detalhado
   SettingsPane.tsx -> painel de configurações
   ...
 lib/

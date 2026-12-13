@@ -67,7 +67,53 @@ export default function SaldosTable({
 
   return (
     <>
-      <div className="card" style={{ padding: "12px 20px" }}>
+      {grupos.map((g) => (
+        <BlocoMes
+          key={g.key}
+          grupo={g}
+          limite={limite}
+          previsaoDiaria={previsaoDiaria}
+          hojeISO={hojeISO}
+          onAbrir={(iso, tipo) => setCelula({ iso, tipo })}
+        />
+      ))}
+
+      <Drawer
+        aberto={celula !== null}
+        iso={celula?.iso ?? ""}
+        tipo={celula?.tipo ?? "entrada"}
+        tipoRotulo={tipoRotulo}
+        total={totalCelula}
+        cards={cards}
+        onFechar={() => setCelula(null)}
+      />
+    </>
+  );
+}
+
+function BlocoMes({
+  grupo,
+  limite,
+  previsaoDiaria,
+  hojeISO,
+  onAbrir,
+}: {
+  grupo: GrupoData;
+  limite: number;
+  previsaoDiaria: number;
+  hojeISO: string;
+  onAbrir: (iso: string, tipo: TipoLancamento) => void;
+}) {
+  const { openAdd } = useAddModal();
+  // mesmo critério da célula em cinza: dia futuro sem diário real conta a previsão
+  const previsaoNoDia = (r: SaldoRow) => !r.diarios && r.iso > hojeISO && previsaoDiaria > 0;
+  const diasPrevistos = grupo.rows.filter(previsaoNoDia).length;
+  const totalDiarios = grupo.total.diarios + diasPrevistos * previsaoDiaria;
+
+  return (
+    <section className="month-block">
+      <div className="month-title">{grupo.mesLabel}</div>
+      <div className="table-shell">
         <table className="saldos">
           <thead className="saldos-sticky">
             <tr>
@@ -84,113 +130,66 @@ export default function SaldosTable({
             </tr>
           </thead>
           <tbody>
-            {grupos.map((g) => (
-              <Grupo
-                key={g.key}
-                grupo={g}
-                detalhes={detalhes}
-                limite={limite}
-                previsaoDiaria={previsaoDiaria}
-                hojeISO={hojeISO}
-                onAbrir={(iso, tipo) => setCelula({ iso, tipo })}
-              />
+            {grupo.rows.map((r) => (
+              <tr key={r.iso}>
+                <td className={`day-cell${r.iso === hojeISO ? " today" : ""}`}>{r.dia}</td>
+                {COLUNAS.map((c) => {
+                  const valor = r[c.campo];
+                  const classe =
+                    c.campo === "entradas" ? "pos" :
+                    c.campo === "saidas" || c.campo === "diarios" ? "neg" :
+                    "num";
+                  // Dia futuro sem gasto real: mostra a previsão (guia de
+                  // orçamento). Hoje/passado ficam zerados até serem lançados.
+                  const ehPrevisao = c.tipo === "diario" && previsaoNoDia(r);
+                  const vazio = !valor && !ehPrevisao;
+                  return (
+                    <td key={c.campo} className="cell-split">
+                      <div className="cell-split-inner">
+                        <button
+                          type="button"
+                          className={`cell-add ${vazio ? "empty" : ""}`}
+                          onClick={() => openAdd({ iso: r.iso, tipo: c.tipo })}
+                          title="adicionar lançamento"
+                          aria-label={`adicionar ${c.rotulo} em ${r.iso}`}
+                        >
+                          <span className="icon-type"><TipoIcon tipo={c.tipo} size={14} /></span>
+                          <img className="icon-add" src="/icons/adicon.webp" alt="" width={14} height={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className={`cell-val ${classe} cell-click`}
+                          onClick={() => onAbrir(r.iso, c.tipo)}
+                          title="ver lançamentos"
+                        >
+                          {valor
+                            ? brl(valor)
+                            : ehPrevisao
+                              ? <span className="forecast">{brl(previsaoDiaria)}</span>
+                              : <span className="cell-zero">{brl(0)}</span>}
+                        </button>
+                      </div>
+                    </td>
+                  );
+                })}
+                <td className={`saldo-col ${saldoClass(r.saldo, limite)}`}>{brl(r.saldo)}</td>
+              </tr>
             ))}
           </tbody>
+          <tfoot className="total-row">
+            <tr>
+              <td>total</td>
+              <td className="pos">{brl(grupo.total.entradas)}</td>
+              <td className="neg">{brl(grupo.total.saidas)}</td>
+              <td>{brl(totalDiarios)}</td>
+              <td>{brl(grupo.total.economias)}</td>
+              <td>{brl(grupo.total.cartao)}</td>
+              <td className={`saldo-col ${saldoClass(grupo.total.saldo, limite)}`}>{brl(grupo.total.saldo)}</td>
+            </tr>
+          </tfoot>
         </table>
       </div>
-
-      <Drawer
-        aberto={celula !== null}
-        iso={celula?.iso ?? ""}
-        tipo={celula?.tipo ?? "entrada"}
-        tipoRotulo={tipoRotulo}
-        total={totalCelula}
-        cards={cards}
-        onFechar={() => setCelula(null)}
-      />
-    </>
-  );
-}
-
-function Grupo({
-  grupo,
-  detalhes,
-  limite,
-  previsaoDiaria,
-  hojeISO,
-  onAbrir,
-}: {
-  grupo: GrupoData;
-  detalhes: Record<string, CardData[]>;
-  limite: number;
-  previsaoDiaria: number;
-  hojeISO: string;
-  onAbrir: (iso: string, tipo: TipoLancamento) => void;
-}) {
-  const { openAdd } = useAddModal();
-  // mesmo critério da célula em cinza: dia futuro sem diário real conta a previsão
-  const previsaoNoDia = (r: SaldoRow) => !r.diarios && r.iso > hojeISO && previsaoDiaria > 0;
-  const diasPrevistos = grupo.rows.filter(previsaoNoDia).length;
-  const totalDiarios = grupo.total.diarios + diasPrevistos * previsaoDiaria;
-
-  return (
-    <>
-      <tr className="month-head"><td colSpan={7}>{grupo.mesLabel}</td></tr>
-      {grupo.rows.map((r) => (
-        <tr key={r.iso}>
-          <td>{r.dia}</td>
-          {COLUNAS.map((c) => {
-            const valor = r[c.campo];
-            const classe =
-              c.campo === "entradas" ? "pos" :
-              c.campo === "saidas" || c.campo === "diarios" ? "neg" :
-              "num";
-            // Dia futuro sem gasto real: mostra a previsão em cinza (guia de
-            // orçamento). Hoje/passado ficam zerados ("—") até serem lançados.
-            const ehPrevisao = c.tipo === "diario" && previsaoNoDia(r);
-            const vazio = !valor && !ehPrevisao;
-            return (
-              <td key={c.campo} className="cell-split">
-                <div className="cell-split-inner">
-                  <button
-                    type="button"
-                    className={`cell-add ${vazio ? "empty" : ""}`}
-                    onClick={() => openAdd({ iso: r.iso, tipo: c.tipo })}
-                    title="adicionar lançamento"
-                    aria-label={`adicionar ${c.rotulo} em ${r.iso}`}
-                  >
-                    <span className="icon-type"><TipoIcon tipo={c.tipo} size={14} /></span>
-                    <img className="icon-add" src="/icons/adicon.webp" alt="" width={14} height={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className={`cell-val ${classe} cell-click`}
-                    onClick={() => onAbrir(r.iso, c.tipo)}
-                    title="ver lançamentos"
-                  >
-                    {valor
-                      ? brl(valor)
-                      : ehPrevisao
-                        ? <span className="forecast">{brl(previsaoDiaria)}</span>
-                        : <span className="cell-zero">{brl(0)}</span>}
-                  </button>
-                </div>
-              </td>
-            );
-          })}
-          <td className={`saldo-col ${saldoClass(r.saldo, limite)}`}>{brl(r.saldo)}</td>
-        </tr>
-      ))}
-      <tr className="total-row">
-        <td>total</td>
-        <td className="pos">{brl(grupo.total.entradas)}</td>
-        <td className="neg">{brl(grupo.total.saidas)}</td>
-        <td>{brl(totalDiarios)}</td>
-        <td>{brl(grupo.total.economias)}</td>
-        <td>{brl(grupo.total.cartao)}</td>
-        <td className={`saldo-col ${saldoClass(grupo.total.saldo, limite)}`}>{brl(grupo.total.saldo)}</td>
-      </tr>
-    </>
+    </section>
   );
 }
 
