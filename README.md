@@ -1,5 +1,7 @@
 # finance-app
 
+**Versão 0.5**
+
 Aplicativo pessoal de finanças construído com Next.js (App Router) + React 19 + Turbopack.
 
 ## Funcionalidades
