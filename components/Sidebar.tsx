@@ -8,6 +8,7 @@ import { useAddModal } from "./AddModalProvider";
 const NAV = [
   { href: "/saldos", label: "saldos", icon: "saldos" },
   { href: "/totais", label: "totais", icon: "totais" },
+  { href: "/caixinhas", label: "caixinhas", icon: "caixinhas" },
   { href: "/tags", label: "tags", icon: "tags" },
   { href: "/menu", label: "menu", icon: "menu" },
 ];
@@ -48,6 +49,8 @@ function NavIcon({ name, dia }: { name: string; dia?: number }) {
           <circle cx="7.5" cy="11.75" r="1.1" fill="currentColor" stroke="none" />
         </svg>
       );
+    case "caixinhas":
+      return <img src="/icons/economia.webp" width={20} height={20} alt="" style={{ objectFit: "contain" }} />;
     case "menu":
       return (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">

@@ -66,6 +66,8 @@ export default async function SaldosPage({
         descricao: oc.descricao,
         valor: oc.valor,
         tag: oc.tag,
+        caixinhaId: oc.caixinhaId,
+        sentido: oc.sentido,
         recorrencia: oc.recorrencia,
       });
     }
@@ -79,6 +81,7 @@ export default async function SaldosPage({
       ...r,
       iso: toISO(new Date(m.ano, m.mes, r.dia)),
     })),
+
     total: m.total,
   }));
 
@@ -101,8 +104,7 @@ export default async function SaldosPage({
       />
 
       <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>
-        clique em um valor para ver, editar ou excluir os lançamentos do dia · saldo inicial {brl(db.settings.saldoInicial)} a partir de {db.settings.dataReferencia} · hoje: {todayISO()}
-        {previsao > 0 && ` · previsão diária (fúcsia, dias futuros): ${brl(previsao)}`}
+        clique em um valor para ver, editar ou excluir os lançamentos do dia · saldo inicial {brl(db.settings.saldoInicial)} a partir de {db.settings.dataReferencia} . https://github.com/VelhoZagaia/finance-app
       </p>
     </div>
   );

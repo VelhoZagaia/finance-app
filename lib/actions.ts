@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { readDb, writeDb } from "./db";
-import { occurrenceAt, scheduleIndex } from "./calc";
+import { occurrenceAt, scheduleIndex, saldoAtualCaixinha, shiftISO, todayISO } from "./calc";
 import { corTag } from "./data";
-import type { Entry, FimRecorrencia, GastoVariavel, Recorrencia, TipoLancamento, TipoRecorrencia } from "./types";
+import type { Caixinha, DB, Entry, FimRecorrencia, GastoVariavel, Recorrencia, SentidoEconomia, TipoLancamento, TipoRecorrencia } from "./types";
 
 const TIPOS: TipoLancamento[] = ["entrada", "saida", "diario", "economia", "cartao"];
 const TIPOS_REC: TipoRecorrencia[] = ["unica", "diaria", "semanal", "mensal", "anual"];
@@ -18,19 +18,27 @@ function parseValor(raw: string): number {
 }
 
 function revalidateAll() {
-  for (const p of ["/", "/saldos", "/totais", "/horizonte", "/hoje", "/tags", "/menu", "/configuracoes", "/orcamento"]) {
+  for (const p of ["/", "/saldos", "/totais", "/horizonte", "/hoje", "/tags", "/caixinhas", "/menu", "/menu/entradas", "/configuracoes", "/orcamento"]) {
     revalidatePath(p);
   }
 }
 
+// Valida se o resgate cabe no saldo disponível na data.
+function resgateCabe(db: DB, caixinhaId: string, dataISO: string, valor: number): boolean {
+  return valor <= saldoAtualCaixinha(db, caixinhaId, dataISO) + 1e-9;
+}
+
 // Valida e monta os campos de um lançamento a partir do formulário.
 function parseEntryFields(formData: FormData):
-  | Pick<Entry, "descricao" | "valor" | "tipo" | "tag" | "recorrencia">
+  | Pick<Entry, "descricao" | "valor" | "tipo" | "tag" | "recorrencia" | "caixinhaId" | "sentido">
   | null {
   const descricao = String(formData.get("descricao") ?? "").trim();
   const valor = parseValor(String(formData.get("valor") ?? ""));
   const tipo = String(formData.get("tipo") ?? "") as TipoLancamento;
   const tag = String(formData.get("tag") ?? "").trim() || undefined;
+  const caixinhaId = String(formData.get("caixinhaId") ?? "").trim() || undefined;
+  const sentidoRaw = String(formData.get("sentido") ?? "").trim();
+  const sentido: SentidoEconomia = sentidoRaw === "resgate" ? "resgate" : "aporte";
 
   const recTipo = String(formData.get("recTipo") ?? "") as TipoRecorrencia;
   const intervalo = Math.max(1, Number(formData.get("intervalo") ?? 1) || 1);
@@ -45,6 +53,8 @@ function parseEntryFields(formData: FormData):
   if (!TIPOS.includes(tipo)) return null;
   if (!TIPOS_REC.includes(recTipo)) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return null;
+  // toda economia pertence a uma caixinha existente
+  if (tipo === "economia" && !caixinhaId) return null;
 
   let fim: FimRecorrencia = { tipo: "infinita" };
   if (fimTipo === "parcelas") {
@@ -61,7 +71,15 @@ function parseEntryFields(formData: FormData):
     if (Number.isFinite(dia) && dia >= 1 && dia <= 31) recorrencia.diaDoMes = Math.floor(dia);
   }
 
-  return { descricao, valor, tipo, tag, recorrencia };
+  return {
+    descricao,
+    valor,
+    tipo,
+    tag,
+    recorrencia,
+    caixinhaId: tipo === "economia" ? caixinhaId : undefined,
+    sentido: tipo === "economia" ? sentido : undefined,
+  };
 }
 
 export async function createEntry(formData: FormData): Promise<void> {
@@ -74,6 +92,12 @@ export async function createEntry(formData: FormData): Promise<void> {
   };
 
   const db = await readDb();
+  if (entry.tipo === "economia") {
+    if (!db.caixinhas.some((c) => c.id === entry.caixinhaId)) return;
+    if (entry.sentido === "resgate" && !resgateCabe(db, entry.caixinhaId!, entry.recorrencia.inicio, entry.valor)) {
+      return;
+    }
+  }
   db.entries.push(entry);
   await writeDb(db);
   revalidateAll();
@@ -89,6 +113,14 @@ export async function updateEntry(formData: FormData): Promise<void> {
   const db = await readDb();
   const i = db.entries.findIndex((e) => e.id === id);
   if (i === -1) return;
+  if (fields.tipo === "economia") {
+    if (!db.caixinhas.some((c) => c.id === fields.caixinhaId)) return;
+    if (fields.sentido === "resgate") {
+      // valida considerando o próprio lançamento (que será reescrito)
+      const outros: DB = { ...db, entries: db.entries.filter((e) => e.id !== id) };
+      if (!resgateCabe(outros, fields.caixinhaId!, fields.recorrencia.inicio, fields.valor)) return;
+    }
+  }
   // preserva exceções (ocorrências já excluídas pontualmente) do lançamento original
   const anteriores = db.entries[i].recorrencia.excecoes;
   const recorrencia = { ...fields.recorrencia, excecoes: anteriores };
@@ -372,6 +404,85 @@ export async function deleteTag(formData: FormData): Promise<void> {
   db.tags = db.tags.filter((t) => t.nome !== nome);
   db.entries = db.entries.map((e) => (e.tag === nome ? { ...e, tag: undefined } : e));
   db.gastosVariaveis = db.gastosVariaveis.map((g) => (g.tag === nome ? { ...g, tag: undefined } : g));
+  await writeDb(db);
+  revalidateAll();
+}
+
+// --- Caixinhas -------------------------------------------------------------
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseCaixinhaFields(formData: FormData): { nome: string; meta?: number; dataAlvo?: string } | null {
+  const nome = String(formData.get("nome") ?? "").trim();
+  if (!nome) return null;
+  const metaRaw = String(formData.get("meta") ?? "").trim();
+  const meta = metaRaw ? parseValor(metaRaw) : undefined;
+  if (meta !== undefined && (!Number.isFinite(meta) || meta <= 0)) return null;
+  const dataAlvoRaw = String(formData.get("dataAlvo") ?? "").trim();
+  if (dataAlvoRaw && !ISO_DATE.test(dataAlvoRaw)) return null;
+  return { nome, meta, dataAlvo: dataAlvoRaw || undefined };
+}
+
+export async function createCaixinha(formData: FormData): Promise<void> {
+  const fields = parseCaixinhaFields(formData);
+  if (!fields) return;
+  const db = await readDb();
+  const caixinha: Caixinha = {
+    id: `cx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    ...fields,
+  };
+  db.caixinhas.push(caixinha);
+  await writeDb(db);
+  revalidateAll();
+}
+
+export async function updateCaixinha(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return;
+  const fields = parseCaixinhaFields(formData);
+  if (!fields) return;
+  const db = await readDb();
+  const i = db.caixinhas.findIndex((c) => c.id === id);
+  if (i === -1) return;
+  db.caixinhas[i] = { ...db.caixinhas[i], ...fields };
+  await writeDb(db);
+  revalidateAll();
+}
+
+// Exclui a caixinha: trunca aportes recorrentes vinculados (para não gerar
+// ocorrências futuras) e, se houver saldo, lança um resgate do total hoje.
+export async function deleteCaixinha(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return;
+  const db = await readDb();
+  if (!db.caixinhas.some((c) => c.id === id)) return;
+
+  const hoje = todayISO();
+  const ontem = shiftISO(hoje, -1);
+  const saldoAtual = saldoAtualCaixinha(db, id, hoje);
+
+  // corta recorrências futuras de aporte vinculadas à caixinha
+  db.entries = db.entries.flatMap((e): Entry[] => {
+    if (e.tipo !== "economia" || e.caixinhaId !== id) return [e];
+    if (e.recorrencia.tipo === "unica") return [e]; // histórico (resgates/aportes avulsos)
+    if (e.recorrencia.inicio > ontem) return []; // nada ocorreu ainda: remove
+    return [{ ...e, recorrencia: { ...e.recorrencia, fim: { tipo: "data", data: ontem } } }];
+  });
+
+  // saldo remanescente vira um resgate "resgate total" no dia de hoje (histórico)
+  if (saldoAtual > 0) {
+    db.entries.push({
+      id: `lanc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      descricao: "resgate total",
+      valor: saldoAtual,
+      tipo: "economia",
+      caixinhaId: id,
+      sentido: "resgate",
+      recorrencia: { tipo: "unica", intervalo: 1, inicio: hoje, fim: { tipo: "infinita" } },
+    });
+  }
+
+  db.caixinhas = db.caixinhas.filter((c) => c.id !== id);
   await writeDb(db);
   revalidateAll();
 }

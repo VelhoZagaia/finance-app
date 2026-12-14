@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { brl, brlPlain } from "@/lib/data";
-import { createGastoVariavel, updateGastoVariavel, deleteGastoVariavel, updateSettings } from "@/lib/actions";
+import { createGastoVariavel, updateGastoVariavel, updateSettings } from "@/lib/actions";
 import type { GastoVariavel } from "@/lib/types";
+import DeleteButton from "./DeleteButton";
 
 const DIAS_RECOMENDADO = 30;
 
@@ -134,10 +135,7 @@ function GastoRow({ gasto }: { gasto: GastoVariavel }) {
       </div>
       <div className="entry-val" style={{ color: "var(--red)" }}>{brl(gasto.valor)}</div>
       <button type="button" className="btn-link" onClick={() => setEditando(true)}>editar</button>
-      <form action={deleteGastoVariavel}>
-        <input type="hidden" name="id" value={gasto.id} />
-        <button type="submit" className="btn-danger" title="excluir">×</button>
-      </form>
+      <DeleteButton alvo={{ kind: "gasto", id: gasto.id }} />
     </div>
   );
 }

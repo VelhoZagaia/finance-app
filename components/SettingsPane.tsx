@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { clearEntries, updateSettings } from "@/lib/actions";
+import { updateSettings } from "@/lib/actions";
 import { brlPlain } from "@/lib/data";
 import { useFontSize } from "./AppShell";
+import DeleteButton from "./DeleteButton";
 
 export default function SettingsPane({
   fontSize,
@@ -18,7 +19,6 @@ export default function SettingsPane({
 }) {
   const [fs, setFs] = useState(fontSize);
   const [limite, setLimite] = useState(brlPlain(limiteAmarelo));
-  const [confirmandoLimpeza, setConfirmandoLimpeza] = useState(false);
   const aplicar = useFontSize();
   const fonteRef = useRef<HTMLFormElement>(null);
 
@@ -105,23 +105,9 @@ export default function SettingsPane({
           gastos variáveis e perfil são mantidos. esta ação não pode ser desfeita.
         </p>
 
-        {confirmandoLimpeza ? (
-          <form
-            action={clearEntries}
-            className="settings-control"
-            onSubmit={() => setConfirmandoLimpeza(false)}
-          >
-            <span className="soft" style={{ color: "var(--red)" }}>tem certeza? isso apaga todos os lançamentos.</span>
-            <button type="submit" className="btn-primary btn-clear">sim, apagar tudo</button>
-            <button type="button" className="btn-link" onClick={() => setConfirmandoLimpeza(false)}>cancelar</button>
-          </form>
-        ) : (
-          <div className="settings-control">
-            <button type="button" className="btn-danger-outline" onClick={() => setConfirmandoLimpeza(true)}>
-              limpar banco de dados
-            </button>
-          </div>
-        )}
+        <div className="settings-control">
+          <DeleteButton alvo={{ kind: "banco" }} label="limpar banco de dados" />
+        </div>
       </section>
     </div>
   );

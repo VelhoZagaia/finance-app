@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { brl, TAG_PALETA } from "@/lib/data";
-import type { Recorrencia, TipoLancamento } from "@/lib/types";
-import { createTag, deleteOccurrence, deleteOccurrenceAndFuture, deleteTag, updateTag } from "@/lib/actions";
+import type { Recorrencia, SentidoEconomia, TipoLancamento } from "@/lib/types";
+import { createTag, updateTag } from "@/lib/actions";
 import TipoIcon from "./TipoIcon";
 import { useAddModal } from "./AddModalProvider";
+import DeleteButton from "./DeleteButton";
 
 export interface TagMovimento {
   id: string;
@@ -15,6 +16,8 @@ export interface TagMovimento {
   descricao: string;
   valor: number;
   tag?: string;
+  caixinhaId?: string;
+  sentido?: SentidoEconomia;
   recorrencia: Recorrencia;
 }
 
@@ -131,43 +134,35 @@ export default function TagsView({
                 </span>
 
                 {t.nome && (
-                  <div className="mov-menu-wrap">
-                    <button
-                      type="button"
-                      className="mov-menu-btn"
-                      onClick={() => setMenuAberto((v) => (v === t.nome ? null : t.nome))}
-                      aria-label={`opções de ${t.nome}`}
-                    >
-                      ⋮
-                    </button>
-                    {menuAberto === t.nome && (
-                      <>
-                        <div className="mov-menu-backdrop" onClick={() => setMenuAberto(null)} />
-                        <div className="mov-menu">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMenuAberto(null);
-                              setFormTag({ inicial: { nome: t.nome, cor: t.cor } });
-                            }}
-                          >
-                            editar tag
-                          </button>
-                          <form
-                            action={async (fd) => {
-                              setMenuAberto(null);
-                              if (window.confirm(`excluir a tag "${t.nome}"? os lançamentos continuam, só perdem a tag.`)) {
-                                await deleteTag(fd);
-                              }
-                            }}
-                          >
-                            <input type="hidden" name="nome" value={t.nome} />
-                            <button type="submit">excluir tag</button>
-                          </form>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                  <>
+                    <div className="mov-menu-wrap">
+                      <button
+                        type="button"
+                        className="mov-menu-btn"
+                        onClick={() => setMenuAberto((v) => (v === t.nome ? null : t.nome))}
+                        aria-label={`opções de ${t.nome}`}
+                      >
+                        ⋮
+                      </button>
+                      {menuAberto === t.nome && (
+                        <>
+                          <div className="mov-menu-backdrop" onClick={() => setMenuAberto(null)} />
+                          <div className="mov-menu">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMenuAberto(null);
+                                setFormTag({ inicial: { nome: t.nome, cor: t.cor } });
+                              }}
+                            >
+                              editar tag
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                    <DeleteButton alvo={{ kind: "tag", nome: t.nome }} />
+                  </>
                 )}
               </div>
             </div>
@@ -329,7 +324,8 @@ function resumeRecorrencia(r: Recorrencia): string {
 }
 
 function TagLaunchCard({ card, onEditar }: { card: TagMovimento; onEditar: () => void }) {
-  const sinal = card.tipo === "entrada" ? 1 : -1;
+  const resgate = card.tipo === "economia" && card.sentido === "resgate";
+  const sinal = card.tipo === "entrada" || resgate ? 1 : -1;
   const recorrente = card.recorrencia.tipo !== "unica";
 
   return (
@@ -337,7 +333,18 @@ function TagLaunchCard({ card, onEditar }: { card: TagMovimento; onEditar: () =>
       <div className="launch-card-head">
         <div className="launch-main">
           <div className="launch-desc">
-            <TipoIcon tipo={card.tipo} size={15} />
+            {resgate ? (
+              <img
+                className="eco-resgate"
+                src="/icons/economia.webp"
+                alt=""
+                width={15}
+                height={15}
+                style={{ objectFit: "contain", flexShrink: 0 }}
+              />
+            ) : (
+              <TipoIcon tipo={card.tipo} size={15} />
+            )}
             <span>{card.descricao}</span>
           </div>
           <div className="launch-meta">
@@ -351,18 +358,7 @@ function TagLaunchCard({ card, onEditar }: { card: TagMovimento; onEditar: () =>
 
       <div className="launch-actions">
         <button type="button" className="btn-link" onClick={onEditar}>editar</button>
-        <form action={deleteOccurrence}>
-          <input type="hidden" name="id" value={card.id} />
-          <input type="hidden" name="data" value={card.data} />
-          <button type="submit" className="btn-link danger">excluir só este</button>
-        </form>
-        {recorrente && (
-          <form action={deleteOccurrenceAndFuture}>
-            <input type="hidden" name="id" value={card.id} />
-            <input type="hidden" name="data" value={card.data} />
-            <button type="submit" className="btn-link danger">este e os próximos</button>
-          </form>
-        )}
+        <DeleteButton alvo={{ kind: "serie", id: card.id, data: card.data, recorrente }} />
       </div>
     </div>
   );

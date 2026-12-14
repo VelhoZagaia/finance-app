@@ -3,10 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { brl, saldoClass } from "@/lib/data";
-import type { Recorrencia, TipoLancamento } from "@/lib/types";
-import { deleteOccurrence, deleteOccurrenceAndFuture } from "@/lib/actions";
+import type { Recorrencia, SentidoEconomia, TipoLancamento } from "@/lib/types";
 import TipoIcon from "./TipoIcon";
 import { useAddModal } from "./AddModalProvider";
+import DeleteButton from "./DeleteButton";
 
 export interface CardData {
   id: string;
@@ -15,6 +15,8 @@ export interface CardData {
   descricao: string;
   valor: number;
   tag?: string;
+  caixinhaId?: string;
+  sentido?: SentidoEconomia;
   recorrencia: Recorrencia;
 }
 
@@ -25,6 +27,7 @@ export interface SaldoRow {
   saidas: number;
   diarios: number;
   economias: number;
+  resgateEconomias: number;
   cartao: number;
   saldo: number;
 }
@@ -33,7 +36,7 @@ export interface GrupoData {
   key: string;
   mesLabel: string;
   rows: SaldoRow[];
-  total: { entradas: number; saidas: number; diarios: number; economias: number; cartao: number; saldo: number };
+  total: { entradas: number; saidas: number; diarios: number; economias: number; resgateEconomias: number; cartao: number; saldo: number };
 }
 
 // coluna da tabela -> tipo de lançamento
@@ -148,9 +151,11 @@ function BlocoMes({
                 <td className={`day-cell${r.iso === hojeISO ? " today" : ""}`}>{r.dia}</td>
                 {COLUNAS.map((c) => {
                   const valor = r[c.campo];
+                  const temResgate = c.campo === "economias" && r.resgateEconomias > 0;
                   const classe =
                     c.campo === "entradas" ? "pos" :
                     c.campo === "saidas" || c.campo === "diarios" ? "neg" :
+                    temResgate ? "neg" :
                     "num";
                   // Dia futuro sem gasto real: mostra a previsão (guia de
                   // orçamento). Hoje/passado ficam zerados até serem lançados.
@@ -171,6 +176,8 @@ function BlocoMes({
                               <span className="cell-prev-icon">
                                 <img src="/icons/diario.webp" alt="" />
                               </span>
+                            ) : temResgate ? (
+                              <img className="eco-resgate" src="/icons/economia.webp" alt="" width={14} height={14} style={{ objectFit: "contain" }} />
                             ) : (
                               <TipoIcon tipo={c.tipo} size={14} />
                             )}
@@ -342,18 +349,7 @@ function LaunchCard({ card }: { card: CardData }) {
 
       <div className="launch-actions">
         <button type="button" className="btn-link" onClick={() => openEdit(card)}>editar</button>
-        <form action={deleteOccurrence}>
-          <input type="hidden" name="id" value={card.id} />
-          <input type="hidden" name="data" value={card.data} />
-          <button type="submit" className="btn-link danger">excluir só este</button>
-        </form>
-        {recorrente && (
-          <form action={deleteOccurrenceAndFuture}>
-            <input type="hidden" name="id" value={card.id} />
-            <input type="hidden" name="data" value={card.data} />
-            <button type="submit" className="btn-link danger">este e os próximos</button>
-          </form>
-        )}
+        <DeleteButton alvo={{ kind: "serie", id: card.id, data: card.data, recorrente }} />
       </div>
     </div>
   );

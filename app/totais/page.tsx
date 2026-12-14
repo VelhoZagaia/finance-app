@@ -67,6 +67,8 @@ export default async function TotaisPage({
         descricao: oc.descricao,
         valor: oc.valor,
         tag: oc.tag,
+        caixinhaId: oc.caixinhaId,
+        sentido: oc.sentido,
         recorrencia: oc.recorrencia,
       });
     }

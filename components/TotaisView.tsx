@@ -3,10 +3,10 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { brl, MESES_FULL } from "@/lib/data";
-import type { Recorrencia, TipoLancamento } from "@/lib/types";
-import { deleteOccurrence, deleteOccurrenceAndFuture } from "@/lib/actions";
+import type { Recorrencia, SentidoEconomia, TipoLancamento } from "@/lib/types";
 import TipoIcon from "./TipoIcon";
 import { useAddModal } from "./AddModalProvider";
+import DeleteButton from "./DeleteButton";
 
 export interface Movimento {
   id: string;
@@ -15,6 +15,8 @@ export interface Movimento {
   descricao: string;
   valor: number;
   tag?: string;
+  caixinhaId?: string;
+  sentido?: SentidoEconomia;
   recorrencia: Recorrencia;
 }
 
@@ -346,8 +348,8 @@ export default function TotaisView({
 }
 
 function MovimentoLinha({ mov, onEditar }: { mov: Movimento; onEditar: () => void }) {
-  const [menu, setMenu] = useState(false);
-  const sinal = mov.tipo === "entrada" ? 1 : -1;
+  const resgate = mov.tipo === "economia" && mov.sentido === "resgate";
+  const sinal = mov.tipo === "entrada" || resgate ? 1 : -1;
   const rec = resumoRecorrencia(mov.recorrencia);
   const recorrente = mov.recorrencia.tipo !== "unica";
 
@@ -355,7 +357,18 @@ function MovimentoLinha({ mov, onEditar }: { mov: Movimento; onEditar: () => voi
     <div className="mov-linha">
       <div className="mov-info">
         <div className="mov-desc">
-          <TipoIcon tipo={mov.tipo} size={15} />
+          {resgate ? (
+            <img
+              className="eco-resgate"
+              src="/icons/economia.webp"
+              alt=""
+              width={15}
+              height={15}
+              style={{ objectFit: "contain", flexShrink: 0 }}
+            />
+          ) : (
+            <TipoIcon tipo={mov.tipo} size={15} />
+          )}
           <span>{mov.descricao}</span>
         </div>
         <div className="mov-meta">
@@ -368,36 +381,8 @@ function MovimentoLinha({ mov, onEditar }: { mov: Movimento; onEditar: () => voi
         <span className="mov-val" style={{ color: sinal > 0 ? "var(--green)" : "var(--red)" }}>
           {brl(sinal * mov.valor)}
         </span>
-        <div className="mov-menu-wrap">
-          <button
-            type="button"
-            className="mov-menu-btn"
-            onClick={() => setMenu((v) => !v)}
-            aria-label="opções"
-          >
-            ⋮
-          </button>
-          {menu && (
-            <>
-              <div className="mov-menu-backdrop" onClick={() => setMenu(false)} />
-              <div className="mov-menu">
-                <button type="button" onClick={() => { setMenu(false); onEditar(); }}>editar</button>
-                <form action={deleteOccurrence}>
-                  <input type="hidden" name="id" value={mov.id} />
-                  <input type="hidden" name="data" value={mov.data} />
-                  <button type="submit">excluir só este</button>
-                </form>
-                {recorrente && (
-                  <form action={deleteOccurrenceAndFuture}>
-                    <input type="hidden" name="id" value={mov.id} />
-                    <input type="hidden" name="data" value={mov.data} />
-                    <button type="submit">este e os próximos</button>
-                  </form>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+        <button type="button" className="btn-link" onClick={onEditar}>editar</button>
+        <DeleteButton alvo={{ kind: "serie", id: mov.id, data: mov.data, recorrente }} />
       </div>
     </div>
   );

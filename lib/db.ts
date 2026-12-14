@@ -60,6 +60,8 @@ const DEFAULT_DB: DB = {
       valor: 500,
       tipo: "economia",
       tag: "reserva",
+      caixinhaId: "cx_padrao",
+      sentido: "aporte",
       recorrencia: { tipo: "mensal", intervalo: 1, inicio: "2026-01-25", diaDoMes: 25, fim: { tipo: "infinita" } },
     },
   ],
@@ -75,6 +77,7 @@ const DEFAULT_DB: DB = {
   ],
   tags: TAGS.map((t) => ({ nome: t.nome, cor: t.cor })),
   perfil: { nome: "Jean" },
+  caixinhas: [{ id: "cx_padrao", nome: "economias" }],
 };
 
 async function fileExists(p: string): Promise<boolean> {
@@ -111,6 +114,19 @@ export async function readDb(): Promise<DB> {
     });
   }
   db.perfil ??= { nome: "Jean" };
+  // migração: toda economia passa a pertencer a uma caixinha. Lançamentos
+  // antigos sem vínculo vão para a caixinha padrão "economias".
+  db.caixinhas ??= [];
+  let precisouPadrao = false;
+  for (const e of db.entries) {
+    if (e.tipo === "economia" && !e.caixinhaId) {
+      e.caixinhaId = "cx_padrao";
+      precisouPadrao = true;
+    }
+  }
+  if (precisouPadrao && !db.caixinhas.some((c) => c.id === "cx_padrao")) {
+    db.caixinhas.push({ id: "cx_padrao", nome: "economias" });
+  }
   return db;
 }
 

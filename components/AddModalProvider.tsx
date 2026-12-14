@@ -2,12 +2,16 @@
 
 import { createContext, useCallback, useContext, useState } from "react";
 import AddModal from "./AddModal";
-import type { Recorrencia, TipoLancamento } from "@/lib/types";
+import type { Caixinha, Recorrencia, SentidoEconomia, TipoLancamento } from "@/lib/types";
 
 export interface AddPrefill {
   iso?: string;
   tipo?: TipoLancamento;
   tag?: string;
+  caixinhaId?: string;
+  sentido?: SentidoEconomia;
+  // saldo disponível na caixinha (para validar resgate no cliente)
+  saldoDisponivel?: number;
 }
 
 export interface EditCard {
@@ -17,6 +21,8 @@ export interface EditCard {
   tipo: TipoLancamento;
   tag?: string;
   recorrencia: Recorrencia;
+  caixinhaId?: string;
+  sentido?: SentidoEconomia;
 }
 
 const AddModalContext = createContext<{
@@ -34,7 +40,13 @@ type ModalState =
   | { mode: "add"; prefill: AddPrefill }
   | { mode: "edit"; card: EditCard };
 
-export default function AddModalProvider({ children }: { children: React.ReactNode }) {
+export default function AddModalProvider({
+  caixinhas = [],
+  children,
+}: {
+  caixinhas?: Caixinha[];
+  children: React.ReactNode;
+}) {
   const [modal, setModal] = useState<ModalState>(null);
 
   const openAdd = useCallback((p?: AddPrefill) => setModal({ mode: "add", prefill: p ?? {} }), []);
@@ -48,6 +60,7 @@ export default function AddModalProvider({ children }: { children: React.ReactNo
         <AddModal
           prefill={modal.mode === "add" ? modal.prefill : undefined}
           edit={modal.mode === "edit" ? modal.card : undefined}
+          caixinhas={caixinhas}
           onFechar={fechar}
         />
       )}

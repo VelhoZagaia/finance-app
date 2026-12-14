@@ -3,6 +3,18 @@
 
 export type TipoLancamento = "entrada" | "saida" | "diario" | "economia" | "cartao";
 
+// Aporte (guardar) ou resgate (tirar) dentro de uma caixinha.
+export type SentidoEconomia = "aporte" | "resgate";
+
+// Caixinha (savings box): depósito controlado de economias. Meta e data-alvo
+// são opcionais (sem meta = sem barra de progresso).
+export interface Caixinha {
+  id: string;
+  nome: string;
+  meta?: number; // valor-alvo (sempre positivo)
+  dataAlvo?: string; // ISO yyyy-mm-dd
+}
+
 export type TipoRecorrencia = "unica" | "diaria" | "semanal" | "mensal" | "anual";
 
 export type FimRecorrencia =
@@ -27,6 +39,10 @@ export interface Entry {
   tipo: TipoLancamento;
   tag?: string;
   recorrencia: Recorrencia;
+  // economia: caixinha de destino e sentido (aporte/resgate). Obrigatórios
+  // quando tipo === "economia" (caixinhaId); sentido default "aporte".
+  caixinhaId?: string;
+  sentido?: SentidoEconomia;
 }
 
 // Gasto variável mensal: tudo que não é boleto/despesa fixa (lazer, mercado,
@@ -68,4 +84,5 @@ export interface DB {
   gastosVariaveis: GastoVariavel[];
   tags: Tag[];
   perfil: Perfil;
+  caixinhas: Caixinha[];
 }

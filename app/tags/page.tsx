@@ -41,6 +41,8 @@ export default async function TagsPage({
         descricao: oc.descricao,
         valor: oc.valor,
         tag: oc.tag,
+        caixinhaId: oc.caixinhaId,
+        sentido: oc.sentido,
         recorrencia: oc.recorrencia,
       });
       const t = totais.get(chave) ?? { total: 0, count: 0 };

@@ -73,6 +73,8 @@ export interface Ocorrencia {
   tipo: TipoLancamento;
   descricao: string;
   tag?: string;
+  caixinhaId?: string;
+  sentido?: Entry["sentido"];
   entryId: string;
   // metadados para edição/exclusão pontual
   recorrencia: Entry["recorrencia"];
@@ -145,6 +147,8 @@ export function occurrencesOf(entry: Entry, fromISO: string, toISO_: string): Oc
       tipo: entry.tipo,
       descricao: entry.descricao,
       tag: entry.tag,
+      caixinhaId: entry.caixinhaId,
+      sentido: entry.sentido,
       entryId: entry.id,
       recorrencia: entry.recorrencia,
       entry,
@@ -176,7 +180,8 @@ export interface Row {
   entradas: number;
   saidas: number;
   diarios: number;
-  economias: number;
+  economias: number; // líquido: aportes − resgates
+  resgateEconomias: number; // soma bruta dos resgates do dia (para cor vermelha)
   cartao: number;
   saldo: number;
 }
@@ -202,6 +207,7 @@ const emptyRow = (dia: number): Row => ({
   saidas: 0,
   diarios: 0,
   economias: 0,
+  resgateEconomias: 0,
   cartao: 0,
   saldo: 0,
 });
@@ -242,7 +248,15 @@ export function buildLedger(
 
   const rows: Row[] = [];
   const saldoPorDia = new Map<string, number>();
-  const signed = (tipo: TipoLancamento, v: number) => (tipo === "entrada" ? v : -v);
+  // Efeito de uma ocorrência no caixa: entrada soma; resgate de economia soma
+  // (o dinheiro volta); todo o resto subtrai.
+  const cashEffect = (oc: Ocorrencia) =>
+    oc.tipo === "entrada" || (oc.tipo === "economia" && oc.sentido === "resgate")
+      ? oc.valor
+      : -oc.valor;
+  // Valor líquido da economia no ledger (aporte +, resgate −).
+  const comSum = (oc: Ocorrencia) =>
+    oc.tipo === "economia" && oc.sentido === "resgate" ? -oc.valor : oc.valor;
 
   // Âncora: começar em `from` significa "saldo de abertura em from". O saldo de
   // abertura é derivado da âncora em dataReferencia (que abre com saldoInicial).
@@ -254,14 +268,14 @@ export function buildLedger(
   if (from < ref) {
     for (const entry of entries) {
       for (const oc of occurrencesOf(entry, from, shiftISO(ref, -1))) {
-        saldo -= signed(oc.tipo, oc.valor);
+        saldo -= cashEffect(oc);
       }
     }
   } else if (from > ref) {
     const diasReais = new Set<string>();
     for (const entry of entries) {
       for (const oc of occurrencesOf(entry, ref, shiftISO(from, -1))) {
-        saldo += signed(oc.tipo, oc.valor);
+        saldo += cashEffect(oc);
         if (oc.tipo === "diario") diasReais.add(oc.data);
       }
     }
@@ -278,7 +292,10 @@ export function buildLedger(
   for (let d = new Date(start); d.getTime() <= end.getTime(); d = addDays(d, 1)) {
     const iso = toISO(d);
     const row = emptyRow(d.getDate());
-    for (const oc of byDay.get(iso) ?? []) SOMA_TIPO[oc.tipo](row, oc.valor);
+    for (const oc of byDay.get(iso) ?? []) {
+      SOMA_TIPO[oc.tipo](row, comSum(oc));
+      if (oc.tipo === "economia" && oc.sentido === "resgate") row.resgateEconomias += oc.valor;
+    }
     saldo += row.entradas - row.saidas - row.diarios - row.economias - row.cartao;
     // Dia futuro sem gasto real registrado: debita a previsão do saldo projetado
     // (o usuário repreenche dia a dia; ao chegar, o dia passa a valer o real).
@@ -305,7 +322,7 @@ export function groupByMonth(ledger: Ledger): MonthData[] {
         ano,
         mes,
         rows: [],
-        total: { entradas: 0, saidas: 0, diarios: 0, economias: 0, cartao: 0, saldo: 0 },
+        total: { entradas: 0, saidas: 0, diarios: 0, economias: 0, resgateEconomias: 0, cartao: 0, saldo: 0 },
       };
       months.push(atual);
     }
@@ -315,6 +332,7 @@ export function groupByMonth(ledger: Ledger): MonthData[] {
     m.total.saidas += r.saidas;
     m.total.diarios += r.diarios;
     m.total.economias += r.economias;
+    m.total.resgateEconomias += r.resgateEconomias;
     m.total.cartao += r.cartao;
     m.total.saldo = r.saldo;
   });
@@ -442,4 +460,19 @@ export function ledgerFor(db: DB, toISO_: string, fromISO_?: string): Ledger {
     fromISO_,
     previsaoDiaria(db.gastosVariaveis, db.settings.diasPrevisao),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Caixinhas: saldo líquido (aportes − resgates) de uma caixinha até `ateISO`.
+// ---------------------------------------------------------------------------
+
+export function saldoAtualCaixinha(db: DB, caixinhaId: string, ateISO: string): number {
+  let saldo = 0;
+  for (const entry of db.entries) {
+    if (entry.tipo !== "economia" || entry.caixinhaId !== caixinhaId) continue;
+    for (const oc of occurrencesOf(entry, "0000-01-01", ateISO)) {
+      saldo += oc.sentido === "resgate" ? -oc.valor : oc.valor;
+    }
+  }
+  return saldo;
 }

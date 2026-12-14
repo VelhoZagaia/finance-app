@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { createEntry, updateEntry } from "@/lib/actions";
-import { brlPlain } from "@/lib/data";
+import { brl, brlPlain } from "@/lib/data";
 import TipoIcon from "./TipoIcon";
 import type { EditCard } from "./AddModalProvider";
-import type { TipoLancamento, TipoRecorrencia } from "@/lib/types";
+import type { Caixinha, FimRecorrencia, SentidoEconomia, TipoLancamento, TipoRecorrencia } from "@/lib/types";
 
 const TIPOS: { value: TipoLancamento; label: string }[] = [
   { value: "entrada", label: "entrada" },
@@ -21,6 +21,12 @@ const RECORRENCIAS: { value: TipoRecorrencia; label: string }[] = [
   { value: "semanal", label: "semanal" },
   { value: "mensal", label: "mensal" },
   { value: "anual", label: "anual" },
+];
+
+const FINS: { value: FimRecorrencia["tipo"]; label: string }[] = [
+  { value: "infinita", label: "sem fim" },
+  { value: "data", label: "até uma data" },
+  { value: "parcelas", label: "por número de repetições" },
 ];
 
 function hojeISO(): string {
@@ -56,18 +62,41 @@ const svgProps = {
 export default function AddModal({
   prefill,
   edit,
+  caixinhas = [],
   onFechar,
 }: {
-  prefill?: { iso?: string; tipo?: TipoLancamento; tag?: string };
+  prefill?: {
+    iso?: string;
+    tipo?: TipoLancamento;
+    tag?: string;
+    caixinhaId?: string;
+    sentido?: SentidoEconomia;
+    saldoDisponivel?: number;
+  };
   edit?: EditCard;
+  caixinhas?: Caixinha[];
   onFechar: () => void;
 }) {
   const rec = edit?.recorrencia;
   const [tipo, setTipo] = useState<TipoLancamento>(edit?.tipo ?? prefill?.tipo ?? "saida");
   const [recTipo, setRecTipo] = useState<TipoRecorrencia>(rec?.tipo ?? "unica");
+  const [sentido, setSentido] = useState<SentidoEconomia>(edit?.sentido ?? prefill?.sentido ?? "aporte");
+  const [fimTipo, setFimTipo] = useState<FimRecorrencia["tipo"]>(rec?.fim.tipo ?? "infinita");
+  const [valorRaw, setValorRaw] = useState(edit ? brlPlain(edit.valor) : "");
+
+  // resgate: valida contra o saldo disponível no cliente (o servidor valida de novo)
+  const disponivel = prefill?.saldoDisponivel;
+  const valorNum = Number((valorRaw || "").replace(/\./g, "").replace(",", "."));
+  const resgateExcede =
+    tipo === "economia" &&
+    sentido === "resgate" &&
+    disponivel != null &&
+    Number.isFinite(valorNum) &&
+    valorNum > disponivel + 1e-9;
 
   const labelTipo = TIPOS.find((t) => t.value === tipo)?.label ?? tipo;
   const labelRec = RECORRENCIAS.find((r) => r.value === recTipo)?.label ?? recTipo;
+  const labelFim = FINS.find((f) => f.value === fimTipo)?.label ?? fimTipo;
   const titulo = edit ? "editar" : "adicionar";
 
   return (
@@ -98,21 +127,13 @@ export default function AddModal({
           }}
         >
           {edit && <input type="hidden" name="id" value={edit.id} />}
-          {rec && <input type="hidden" name="intervalo" value={Math.max(1, rec.intervalo || 1)} />}
-          {rec?.diaDoMes != null && <input type="hidden" name="diaDoMes" value={rec.diaDoMes} />}
-          {rec && rec.fim.tipo === "parcelas" && (
-            <>
-              <input type="hidden" name="fimTipo" value="parcelas" />
-              <input type="hidden" name="parcelas" value={rec.fim.parcelas} />
-            </>
+          {/* recorrência: mantém o intervalo/dia originais (sem UI dedicada) */}
+          {rec && recTipo !== "unica" && (
+            <input type="hidden" name="intervalo" value={Math.max(1, rec.intervalo || 1)} />
           )}
-          {rec && rec.fim.tipo === "data" && (
-            <>
-              <input type="hidden" name="fimTipo" value="data" />
-              <input type="hidden" name="fimData" value={rec.fim.data} />
-            </>
+          {rec?.diaDoMes != null && recTipo === "mensal" && (
+            <input type="hidden" name="diaDoMes" value={rec.diaDoMes} />
           )}
-          {rec && rec.fim.tipo === "infinita" && <input type="hidden" name="fimTipo" value="infinita" />}
 
           {/* valor */}
           <div className="modal-row">
@@ -131,7 +152,8 @@ export default function AddModal({
                 className="modal-input"
                 placeholder="0,00"
                 inputMode="decimal"
-                defaultValue={edit ? brlPlain(edit.valor) : ""}
+                value={valorRaw}
+                onChange={(e) => setValorRaw(e.target.value)}
                 required
                 autoFocus
               />
@@ -233,6 +255,151 @@ export default function AddModal({
             </select>
           </div>
 
+          {/* término da recorrência — só quando repete */}
+          {recTipo !== "unica" && (
+            <>
+              <div className="modal-row modal-select-row">
+                <div className="modal-row-left">
+                  <IconeLinha>
+                    <svg {...svgProps}>
+                      <path d="M21 12a9 9 0 1 1-3-6.7" />
+                      <polyline points="21 3 21 9 15 9" />
+                    </svg>
+                  </IconeLinha>
+                  <span className="modal-select-label">{labelFim}</span>
+                </div>
+                <div className="modal-chev"><Chevron /></div>
+                <select
+                  name="fimTipo"
+                  className="modal-select-overlay"
+                  value={fimTipo}
+                  onChange={(e) => setFimTipo(e.target.value as FimRecorrencia["tipo"])}
+                  aria-label="fim da recorrência"
+                >
+                  {FINS.map((f) => (
+                    <option key={f.value} value={f.value}>{f.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              {fimTipo === "data" && (
+                <div className="modal-row">
+                  <div className="modal-row-left">
+                    <IconeLinha>
+                      <svg {...svgProps} width={19} height={19}>
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                        <line x1="16" y1="2" x2="16" y2="6" />
+                        <line x1="8" y1="2" x2="8" y2="6" />
+                        <line x1="3" y1="10" x2="21" y2="10" />
+                      </svg>
+                    </IconeLinha>
+                    <span className="modal-label">até</span>
+                  </div>
+                  <div className="modal-row-right">
+                    <input
+                      type="date"
+                      name="fimData"
+                      className="modal-date"
+                      defaultValue={rec?.fim.tipo === "data" ? rec.fim.data : ""}
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              {fimTipo === "parcelas" && (
+                <div className="modal-row">
+                  <div className="modal-row-left">
+                    <IconeLinha>
+                      <svg {...svgProps} width={19} height={19}>
+                        <line x1="4" y1="9" x2="20" y2="9" />
+                        <line x1="4" y1="15" x2="20" y2="15" />
+                        <line x1="10" y1="3" x2="8" y2="21" />
+                        <line x1="16" y1="3" x2="14" y2="21" />
+                      </svg>
+                    </IconeLinha>
+                    <span className="modal-label">nº de ocorrências</span>
+                  </div>
+                  <div className="modal-row-right">
+                    <input
+                      type="number"
+                      name="parcelas"
+                      className="modal-date"
+                      min={1}
+                      step={1}
+                      placeholder="ex.: 12"
+                      defaultValue={rec?.fim.tipo === "parcelas" ? rec.fim.parcelas : ""}
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* economia: caixinha + aporte/resgate */}
+          {tipo === "economia" && (
+            <>
+              <div className="modal-row modal-select-row">
+                <div className="modal-row-left">
+                  <IconeLinha>
+                    <img src="/icons/economia.webp" alt="" width={20} height={20} style={{ objectFit: "contain" }} />
+                  </IconeLinha>
+                  <span className="modal-label">caixinha</span>
+                </div>
+                <div className="modal-row-right">
+                  <select
+                    name="caixinhaId"
+                    className="modal-date"
+                    defaultValue={edit?.caixinhaId ?? prefill?.caixinhaId ?? caixinhas[0]?.id ?? ""}
+                    required
+                    aria-label="caixinha"
+                  >
+                    {caixinhas.length === 0 && <option value="">crie uma caixinha antes</option>}
+                    {caixinhas.map((c) => (
+                      <option key={c.id} value={c.id}>{c.nome}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {sentido === "resgate" && disponivel != null && (
+                <p
+                  className="soft"
+                  style={{ fontSize: 12, margin: "2px 0 0", color: resgateExcede ? "var(--red)" : undefined }}
+                >
+                  disponível para resgate: {brl(disponivel)}
+                  {resgateExcede ? " — valor acima do disponível" : ""}
+                </p>
+              )}
+
+              <div className="modal-row modal-select-row">
+                <div className="modal-row-left">
+                  <IconeLinha>
+                    <svg {...svgProps}>
+                      <path d="M17 1l4 4-4 4" />
+                      <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                      <path d="M7 23l-4-4 4-4" />
+                      <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                    </svg>
+                  </IconeLinha>
+                  <span className="modal-select-label">{sentido === "resgate" ? "resgate" : "aporte"}</span>
+                </div>
+                <div className="modal-chev"><Chevron /></div>
+                <select
+                  name="sentido"
+                  className="modal-select-overlay"
+                  value={sentido}
+                  onChange={(e) => setSentido(e.target.value as SentidoEconomia)}
+                  aria-label="sentido"
+                >
+                  <option value="aporte">aporte</option>
+                  <option value="resgate">resgate</option>
+                </select>
+              </div>
+            </>
+          )}
+
           {/* tags */}
           <div className="modal-row">
             <div className="modal-row-left">
@@ -252,7 +419,9 @@ export default function AddModal({
             </div>
           </div>
 
-          <button type="submit" className="modal-submit">{edit ? "salvar" : "adicionar"}</button>
+          <button type="submit" className="modal-submit" disabled={resgateExcede}>
+            {edit ? "salvar" : "adicionar"}
+          </button>
         </form>
       </div>
     </div>

@@ -14,7 +14,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="pt-BR">
       <body>
-        <AddModalProvider>
+        <AddModalProvider caixinhas={db.caixinhas}>
           <div className="app">
             <Sidebar />
             <AppShell fontSize={db.settings.fontSize}>{children}</AppShell>
