@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { readDb, writeDb } from "./db";
-import { scheduleIndex, shiftISO } from "./calc";
+import { occurrenceAt, scheduleIndex } from "./calc";
 import type { Entry, FimRecorrencia, GastoVariavel, Recorrencia, TipoLancamento, TipoRecorrencia } from "./types";
 
 const TIPOS: TipoLancamento[] = ["entrada", "saida", "diario", "economia", "cartao"];
@@ -96,7 +96,53 @@ export async function updateEntry(formData: FormData): Promise<void> {
   revalidateAll();
 }
 
-// Exclui apenas a ocorrência de `dataISO`, mantendo a recorrência para as demais.
+function novoId(): string {
+  return `lanc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+// Cabeça: as `idx` ocorrências iniciais da agenda (idx >= 1). Com apenas 1
+// ocorrência vira lançamento único; com mais, entrada parcelada de `idx`.
+function recorrenciaCabeca(rec: Recorrencia, idx: number, dataISO: string): Recorrencia {
+  const excecoes = (rec.excecoes ?? []).filter((d) => d < dataISO);
+  const base: Recorrencia = { ...rec, excecoes: excecoes.length ? excecoes : undefined };
+  return idx === 1
+    ? { ...base, tipo: "unica", fim: { tipo: "infinita" } }
+    : { ...base, fim: { tipo: "parcelas", parcelas: idx } };
+}
+
+// Cauda: tudo a partir da ocorrência seguinte a `idx` (idx = posição do nó
+// excluído). Mantém o término original (infinita, data) ou ajusta a contagem
+// restante (parcelas). Retorna null quando não sobra nenhuma ocorrência.
+function recorrenciaCauda(rec: Recorrencia, idx: number, dataISO: string): Recorrencia | null {
+  if (rec.tipo === "unica") return null;
+  const inicioCauda = occurrenceAt(rec, idx + 1);
+  const excecoes = (rec.excecoes ?? []).filter((d) => d > dataISO);
+  const excecoesOpt = excecoes.length ? excecoes : undefined;
+
+  if (rec.fim.tipo === "parcelas") {
+    const restantes = rec.fim.parcelas - idx - 1;
+    if (restantes <= 0) return null;
+    if (restantes === 1) {
+      return { ...rec, tipo: "unica", inicio: inicioCauda, excecoes: excecoesOpt, fim: { tipo: "infinita" } };
+    }
+    return { ...rec, inicio: inicioCauda, excecoes: excecoesOpt, fim: { tipo: "parcelas", parcelas: restantes } };
+  }
+  if (rec.fim.tipo === "data") {
+    if (inicioCauda > rec.fim.data) return null;
+    return { ...rec, inicio: inicioCauda, excecoes: excecoesOpt, fim: rec.fim };
+  }
+  // infinita
+  return { ...rec, inicio: inicioCauda, excecoes: excecoesOpt, fim: { tipo: "infinita" } };
+}
+
+// Índice da ocorrência na agenda (0 = início) ou -1 se a data não pertence.
+function indiceDaOcorrencia(rec: Recorrencia, dataISO: string): number {
+  if (rec.tipo === "unica") return rec.inicio === dataISO ? 0 : -1;
+  return scheduleIndex(rec, dataISO);
+}
+
+// Exclui apenas a ocorrência de `dataISO`. Divide a série em dois lançamentos
+// independentes: a cabeça (ocorrências anteriores) e a cauda (posteriores).
 export async function deleteOccurrence(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   const dataISO = String(formData.get("data") ?? "").trim();
@@ -105,16 +151,27 @@ export async function deleteOccurrence(formData: FormData): Promise<void> {
   const db = await readDb();
   const i = db.entries.findIndex((e) => e.id === id);
   if (i === -1) return;
-  const rec = db.entries[i].recorrencia;
+  const entry = db.entries[i];
+  const rec = entry.recorrencia;
+  const idx = indiceDaOcorrencia(rec, dataISO);
+  if (idx < 0) return;
 
-  // Registra a data como exceção: ela deixa de ocorrer, as demais permanecem.
-  const excecoes = Array.from(new Set([...(rec.excecoes ?? []), dataISO]));
-  db.entries[i] = { ...db.entries[i], recorrencia: { ...rec, excecoes } };
+  const cauda = recorrenciaCauda(rec, idx, dataISO);
+
+  if (idx === 0) {
+    // Nada antes do nó: o registro original some e sobra só a cauda.
+    db.entries.splice(i, 1);
+  } else {
+    db.entries[i] = { ...entry, recorrencia: recorrenciaCabeca(rec, idx, dataISO) };
+  }
+  if (cauda) db.entries.push({ ...entry, id: novoId(), recorrencia: cauda });
+
   await writeDb(db);
   revalidateAll();
 }
 
-// Exclui a ocorrência de `dataISO` e todas as seguintes. Se não houver
+// Exclui a ocorrência de `dataISO` e todas as seguintes. O trecho anterior vira
+// uma entrada parcelada (ou única, se sobrar só a origem). Se não houver
 // ocorrências anteriores, remove o lançamento inteiro do banco.
 export async function deleteOccurrenceAndFuture(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
@@ -126,35 +183,15 @@ export async function deleteOccurrenceAndFuture(formData: FormData): Promise<voi
   if (i === -1) return;
   const entry = db.entries[i];
   const rec = entry.recorrencia;
+  const idx = indiceDaOcorrencia(rec, dataISO);
+  if (idx < 0) return;
 
-  // Se a data é o próprio início (ou é lançamento único), não sobra nada antes:
-  // remove o lançamento inteiro.
-  if (rec.tipo === "unica" || rec.inicio >= dataISO) {
+  if (idx === 0) {
     db.entries.splice(i, 1);
-    await writeDb(db);
-    revalidateAll();
-    return;
-  }
-
-  // Caso geral: corta a recorrência logo antes da data informada.
-  const limite = shiftISO(dataISO, -1);
-  let fim: FimRecorrencia;
-  if (rec.fim.tipo === "parcelas") {
-    const idx = scheduleIndex(rec, dataISO);
-    const parcelas = idx >= 0 ? idx : rec.fim.parcelas;
-    if (parcelas <= 0) {
-      db.entries.splice(i, 1);
-      await writeDb(db);
-      revalidateAll();
-      return;
-    }
-    fim = { tipo: "parcelas", parcelas };
   } else {
-    // infinita ou com data final: encerra na véspera da data informada
-    fim = { tipo: "data", data: limite };
+    db.entries[i] = { ...entry, recorrencia: recorrenciaCabeca(rec, idx, dataISO) };
   }
 
-  db.entries[i] = { ...entry, recorrencia: { ...rec, fim } };
   await writeDb(db);
   revalidateAll();
 }

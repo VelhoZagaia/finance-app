@@ -294,6 +294,10 @@ table.saldos th, table.saldos td {
   border-bottom: 1px solid var(--border-soft);
   white-space: nowrap;
 }
+/* divisórias verticais entre as colunas (mesma cor/espessura da linha horizontal) */
+table.saldos th + th, table.saldos td + td {
+  border-left: 1px solid var(--border-soft);
+}
 table.saldos th {
   font-weight: 700;
   color: var(--text);

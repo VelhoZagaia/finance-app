@@ -89,6 +89,16 @@ function nthDate(rec: Recorrencia, inicio: Date, intervalo: number, diaDoMes: nu
   return new Date(y, m, dia);
 }
 
+// Data (ISO) da i-ésima ocorrência da agenda (i = 0 é o próprio início).
+// Usada para dividir recorrências ao excluir ocorrências.
+export function occurrenceAt(rec: Recorrencia, i: number): string {
+  if (rec.tipo === "unica") return rec.inicio;
+  const inicio = parseISO(rec.inicio);
+  const intervalo = Math.max(1, rec.intervalo || 1);
+  const diaDoMes = rec.diaDoMes ?? inicio.getDate();
+  return toISO(nthDate(rec, inicio, intervalo, diaDoMes, Math.max(0, i)));
+}
+
 function dentroDoFim(fim: Recorrencia["fim"], d: Date, idx: number): boolean {
   if (fim.tipo === "parcelas") return idx < fim.parcelas;
   if (fim.tipo === "data") return d.getTime() <= parseISO(fim.data).getTime();

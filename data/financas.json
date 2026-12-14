@@ -64,9 +64,13 @@
         "intervalo": 1,
         "inicio": "2027-01-03",
         "fim": {
-          "tipo": "infinita"
+          "tipo": "parcelas",
+          "parcelas": 3
         },
-        "diaDoMes": 3
+        "diaDoMes": 3,
+        "excecoes": [
+          "2027-02-03"
+        ]
       }
     },
     {
@@ -180,22 +184,6 @@
       }
     },
     {
-      "id": "lanc_1797093263138_cl4e4",
-      "descricao": "VIAGEM",
-      "valor": 190,
-      "tipo": "saida",
-      "tag": "boletos",
-      "recorrencia": {
-        "tipo": "mensal",
-        "intervalo": 1,
-        "inicio": "2027-01-01",
-        "fim": {
-          "tipo": "parcelas",
-          "parcelas": 2
-        }
-      }
-    },
-    {
       "id": "lanc_1797093551948_7rxxy",
       "descricao": "ECONOMIA",
       "valor": 200,
@@ -222,6 +210,22 @@
         "fim": {
           "tipo": "infinita"
         }
+      }
+    },
+    {
+      "id": "lanc_1797255551313_aj8gb",
+      "descricao": "agua e luz",
+      "valor": 226,
+      "tipo": "saida",
+      "tag": "boletos",
+      "recorrencia": {
+        "tipo": "mensal",
+        "intervalo": 1,
+        "inicio": "2027-05-03",
+        "fim": {
+          "tipo": "infinita"
+        },
+        "diaDoMes": 3
       }
     }
   ],
