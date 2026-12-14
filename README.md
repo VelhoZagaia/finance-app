@@ -16,7 +16,7 @@ Aplicativo pessoal de finanças construído com Next.js (App Router) + React 19 
 
 ### 2. Horizonte de Saldos (`/horizonte`)
 - Projeção diária dos saldos mês a mês, a partir de hoje.
-- **Slider de 1 a 960 meses** no cabeçalho, ao lado do título, para ajustar quantos meses à frente visualizar.
+- **configuravel de 1 a 960 meses** no cabeçalho, ao lado do título, para ajustar quantos meses à frente visualizar.
 - Valores em milhares (K). Verde = acima do limite, amarelo = até o limite, vermelho = negativo, cinza = zero.
 
 ### 3. Sidebar
