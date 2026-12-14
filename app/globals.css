@@ -955,19 +955,175 @@ table.saldos td.saldo-col.num { background: var(--bg-muted); color: var(--text);
 }
 .settings-preview { display: flex; gap: 10px; margin-top: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.tags-grid { display: flex; flex-wrap: wrap; gap: 10px; max-width: 720px; }
-.tag-chip {
-  display: inline-flex;
+/* ==================== PÁGINA TAGS ==================== */
+.tags-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 24px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.tags-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+}
+.tags-month-switcher {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tags-month-btn {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px 10px;
   border-radius: 999px;
+  transition: background-color 0.15s ease;
+}
+.tags-month-btn:hover { background: var(--bg-muted); }
+.tags-month-label {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 96px;
+  text-align: center;
+  user-select: none;
+  text-transform: capitalize;
+}
+.tags-topbar-spacer { width: 40px; }
+
+.tags-container {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 20px 0 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tags-filterbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+}
+.tags-filter-icon { color: var(--text-soft); font-size: 16px; line-height: 1; user-select: none; }
+.tags-filter-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  color: var(--text);
+}
+.tags-filter-input::placeholder { color: var(--text-muted); }
+.tags-new-btn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--orange);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 600;
+}
+.tags-new-btn:hover { filter: brightness(0.95); }
+
+.tags-list-box {
   border: 1px solid var(--border);
-  font-size: 13px;
+  border-radius: 16px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.tags-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px 6px 6px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.tags-row:last-child { border-bottom: none; }
+.tags-row:hover { background: var(--bg-soft); }
+.tags-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  text-align: left;
+  border-radius: 10px;
   cursor: pointer;
 }
-.tag-chip:hover { background: var(--bg-muted); }
-.tag-chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.tags-row-color {
+  width: 22px;
+  height: 14px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.tags-row-name {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tags-row-count {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg-muted);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.tags-row-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.tags-row-amount {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tags-empty { padding: 28px 20px; text-align: center; font-size: 13px; color: var(--text-muted); }
+
+.tags-color-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  border: none;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+.tags-color-legend {
+  font-size: 12px;
+  color: var(--text-soft);
+  margin-bottom: 10px;
+  width: 100%;
+}
+.tags-color-opt {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+  border: 2px solid transparent;
+}
+.tags-color-opt input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.tags-color-opt:has(input:checked) { border-color: var(--text); }
 
 .today-wrap { max-width: 540px; }
 .today-card {

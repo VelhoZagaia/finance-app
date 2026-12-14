@@ -39,6 +39,12 @@ export interface GastoVariavel {
   tag?: string;
 }
 
+// Tag nomeada com cor própria, gerenciável na página /tags.
+export interface Tag {
+  nome: string;
+  cor: string; // hex
+}
+
 export interface Settings {
   saldoInicial: number; // saldo válido na `dataReferencia`
   dataReferencia: string; // ISO yyyy-mm-dd
@@ -51,4 +57,5 @@ export interface DB {
   settings: Settings;
   entries: Entry[];
   gastosVariaveis: GastoVariavel[];
+  tags: Tag[];
 }

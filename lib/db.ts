@@ -2,6 +2,7 @@ import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { DB } from "./types";
+import { TAGS, corTag } from "./data";
 
 // Caminho resolvido a partir da raiz do projeto (process.cwd()).
 export const DB_PATH = path.join(process.cwd(), "data", "financas.json");
@@ -72,6 +73,7 @@ const DEFAULT_DB: DB = {
     { id: "gv_cabelo", descricao: "cabelo", valor: 40 },
     { id: "gv_depilacao", descricao: "depilação", valor: 120 },
   ],
+  tags: TAGS.map((t) => ({ nome: t.nome, cor: t.cor })),
 };
 
 async function fileExists(p: string): Promise<boolean> {
@@ -98,6 +100,15 @@ export async function readDb(): Promise<DB> {
   // preenche preferências novas em bancos antigos
   db.settings = { fontSize: 14, limiteAmarelo: 600, ...db.settings };
   db.gastosVariaveis ??= [];
+  if (!db.tags) {
+    // migração: tags padrão + quaisquer tags já usadas nos lançamentos
+    const nomes = new Set(TAGS.map((t) => t.nome));
+    for (const e of db.entries) if (e.tag && !nomes.has(e.tag)) nomes.add(e.tag);
+    db.tags = Array.from(nomes).map((nome) => {
+      const padrao = TAGS.find((t) => t.nome === nome);
+      return { nome, cor: padrao?.cor ?? corTag(nome) };
+    });
+  }
   return db;
 }
 

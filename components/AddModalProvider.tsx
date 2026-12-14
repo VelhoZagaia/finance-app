@@ -7,6 +7,7 @@ import type { Recorrencia, TipoLancamento } from "@/lib/types";
 export interface AddPrefill {
   iso?: string;
   tipo?: TipoLancamento;
+  tag?: string;
 }
 
 export interface EditCard {

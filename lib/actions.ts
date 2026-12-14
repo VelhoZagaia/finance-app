@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { readDb, writeDb } from "./db";
 import { occurrenceAt, scheduleIndex } from "./calc";
+import { corTag } from "./data";
 import type { Entry, FimRecorrencia, GastoVariavel, Recorrencia, TipoLancamento, TipoRecorrencia } from "./types";
 
 const TIPOS: TipoLancamento[] = ["entrada", "saida", "diario", "economia", "cartao"];
@@ -278,6 +279,58 @@ export async function deleteGastoVariavel(formData: FormData): Promise<void> {
   if (!id) return;
   const db = await readDb();
   db.gastosVariaveis = db.gastosVariaveis.filter((g) => g.id !== id);
+  await writeDb(db);
+  revalidateAll();
+}
+
+// --- Tags ------------------------------------------------------------------
+
+export async function createTag(formData: FormData): Promise<void> {
+  const nome = String(formData.get("nome") ?? "").trim();
+  if (!nome) return;
+  const corRaw = String(formData.get("cor") ?? "").trim();
+  const cor = /^#[0-9a-fA-F]{6}$/.test(corRaw) ? corRaw : corTag(nome);
+
+  const db = await readDb();
+  if (db.tags.some((t) => t.nome.toLowerCase() === nome.toLowerCase())) return;
+  db.tags.push({ nome, cor });
+  await writeDb(db);
+  revalidateAll();
+}
+
+// Renomeia/recolore uma tag e propaga o novo nome em tudo que a usava.
+export async function updateTag(formData: FormData): Promise<void> {
+  const nomeOriginal = String(formData.get("nomeOriginal") ?? "").trim();
+  const nome = String(formData.get("nome") ?? "").trim();
+  if (!nomeOriginal || !nome) return;
+  const corRaw = String(formData.get("cor") ?? "").trim();
+
+  const db = await readDb();
+  const i = db.tags.findIndex((t) => t.nome === nomeOriginal);
+  if (i === -1) return;
+  // colisão com outra tag existente
+  if (db.tags.some((t, j) => j !== i && t.nome.toLowerCase() === nome.toLowerCase())) return;
+
+  const cor = /^#[0-9a-fA-F]{6}$/.test(corRaw) ? corRaw : db.tags[i].cor;
+  db.tags[i] = { nome, cor };
+  if (nome !== nomeOriginal) {
+    db.entries = db.entries.map((e) => (e.tag === nomeOriginal ? { ...e, tag: nome } : e));
+    db.gastosVariaveis = db.gastosVariaveis.map((g) =>
+      g.tag === nomeOriginal ? { ...g, tag: nome } : g,
+    );
+  }
+  await writeDb(db);
+  revalidateAll();
+}
+
+// Exclui a tag e desassocia lançamentos/gastos variáveis que a usavam.
+export async function deleteTag(formData: FormData): Promise<void> {
+  const nome = String(formData.get("nome") ?? "").trim();
+  if (!nome) return;
+  const db = await readDb();
+  db.tags = db.tags.filter((t) => t.nome !== nome);
+  db.entries = db.entries.map((e) => (e.tag === nome ? { ...e, tag: undefined } : e));
+  db.gastosVariaveis = db.gastosVariaveis.map((g) => (g.tag === nome ? { ...g, tag: undefined } : g));
   await writeDb(db);
   revalidateAll();
 }

@@ -58,7 +58,7 @@ export default function AddModal({
   edit,
   onFechar,
 }: {
-  prefill?: { iso?: string; tipo?: TipoLancamento };
+  prefill?: { iso?: string; tipo?: TipoLancamento; tag?: string };
   edit?: EditCard;
   onFechar: () => void;
 }) {
@@ -247,7 +247,7 @@ export default function AddModal({
                 name="tag"
                 className="modal-input"
                 placeholder="tags"
-                defaultValue={edit?.tag ?? ""}
+                defaultValue={edit?.tag ?? prefill?.tag ?? ""}
               />
             </div>
           </div>

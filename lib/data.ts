@@ -29,6 +29,27 @@ export const k = (v: number) => {
   return `${r}K`;
 };
 
+// Paleta usada ao criar tags novas (e cor determinística para tags antigas).
+export const TAG_PALETA = [
+  "#ec4899",
+  "#8b5cf6",
+  "#f59e0b",
+  "#06b6d4",
+  "#3b82f6",
+  "#ef4444",
+  "#16a34a",
+  "#a855f7",
+  "#10b981",
+  "#f97316",
+];
+
+// Cor estável para uma tag que ainda não tem cor salva no banco.
+export function corTag(nome: string): string {
+  let h = 0;
+  for (let i = 0; i < nome.length; i++) h = (h * 31 + nome.charCodeAt(i)) | 0;
+  return TAG_PALETA[Math.abs(h) % TAG_PALETA.length];
+}
+
 export const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 export const MESES_FULL = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
