@@ -104,7 +104,7 @@ export default async function SaldosPage({
       />
 
       <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>
-        clique em um valor para ver, editar ou excluir os lançamentos do dia · saldo inicial {brl(db.settings.saldoInicial)} a partir de {db.settings.dataReferencia} . https://github.com/VelhoZagaia/finance-app
+        clique em um valor para ver, editar ou excluir os lançamentos do dia · saldo inicial {brl(db.settings.saldoInicial)} a partir de {db.settings.dataReferencia} 
       </p>
     </div>
   );
