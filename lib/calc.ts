@@ -10,11 +10,13 @@ import { MESES } from "./data";
 
 export const DIAS_PREVISAO = 30;
 
-// Soma dos gastos variáveis mensais dividida por 30. Serve de "placeholder"
-// para os dias futuros: ela debita o saldo projetado até o dia chegar, quando
-// passa a valer apenas o que foi realmente lançado.
-export function previsaoDiaria(gastos: GastoVariavel[] = []): number {
-  return gastos.reduce((a, g) => a + g.valor, 0) / DIAS_PREVISAO;
+// Soma dos gastos variáveis mensais dividida por `dias` (30 por padrão,
+// personalizável em configurações). Serve de "placeholder" para os dias
+// futuros: ela debita o saldo projetado até o dia chegar, quando passa a valer
+// apenas o que foi realmente lançado.
+export function previsaoDiaria(gastos: GastoVariavel[] = [], dias = DIAS_PREVISAO): number {
+  const divisor = dias > 0 ? dias : DIAS_PREVISAO;
+  return gastos.reduce((a, g) => a + g.valor, 0) / divisor;
 }
 
 // ---------------------------------------------------------------------------
@@ -433,5 +435,11 @@ export function todaySummary(entries: Entry[], settings: Settings): {
 // ---------------------------------------------------------------------------
 
 export function ledgerFor(db: DB, toISO_: string, fromISO_?: string): Ledger {
-  return buildLedger(db.entries, db.settings, toISO_, fromISO_, previsaoDiaria(db.gastosVariaveis));
+  return buildLedger(
+    db.entries,
+    db.settings,
+    toISO_,
+    fromISO_,
+    previsaoDiaria(db.gastosVariaveis, db.settings.diasPrevisao),
+  );
 }

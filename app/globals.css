@@ -647,6 +647,21 @@ table.saldos td.saldo-col.num { background: var(--bg-muted); color: var(--text);
 }
 .profile-name { font-size: 18px; font-weight: 700; }
 .profile-email { font-size: 13px; color: var(--text-muted); }
+.profile-bio { font-size: 13px; color: var(--text-soft); margin-top: 4px; }
+.avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.avatar-lg { width: 84px; height: 84px; font-size: 30px; overflow: hidden; flex-shrink: 0; }
+.perfil-avatar-row { display: flex; align-items: center; gap: 18px; margin: 6px 0 4px; flex-wrap: wrap; }
+.perfil-avatar-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.form-field textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+}
+.form-field textarea:focus { outline: 2px solid var(--orange-soft); border-color: var(--orange); }
 
 .menu-list { display: flex; flex-direction: column; border-top: 1px solid var(--border-soft); }
 .menu-list-item {
@@ -954,6 +969,17 @@ table.saldos td.saldo-col.num { background: var(--bg-muted); color: var(--text);
   text-align: right;
 }
 .settings-preview { display: flex; gap: 10px; margin-top: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.btn-danger-outline {
+  border: 1px solid var(--red);
+  color: var(--red);
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: transparent;
+}
+.btn-danger-outline:hover { background: var(--red-soft); }
+.btn-clear { background: var(--red); }
+.btn-clear:hover { filter: brightness(0.95); }
 
 /* ==================== PÁGINA TAGS ==================== */
 .tags-topbar {
@@ -1279,6 +1305,21 @@ table.saldos td.cell-click:hover { background: var(--orange-soft); text-decorati
 .launch-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
 .launch-actions form { display: inline; }
 
+/* card de previsão do diário no drawer */
+.previsao-card { border-style: dashed; border-color: #ff00a8; }
+.previsao-val { color: var(--text); font-weight: 700; }
+.previsao-notes {
+  margin: 10px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.previsao-notes li::marker { color: #ff00a8; }
+.previsao-notes .btn-link { font-size: 12px; display: inline; }
+
 .btn-link {
   font-size: 12px;
   color: var(--orange);
@@ -1453,6 +1494,39 @@ table.saldos td.cell-split:hover { background: transparent; }
 .cell-add:hover .icon-add { display: inline-block; }
 .cell-add.empty .icon-type { filter: grayscale(1); opacity: 0.5; }
 .cell-add.empty:hover .icon-add { filter: none; }
+
+/* diário projetado na célula: ícone com círculo tracejado fúcsia (igual ao de totais) */
+.cell-prev-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 9999px;
+  background: #fff;
+  box-sizing: content-box;
+}
+.cell-prev-icon img {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  object-fit: cover;
+  display: block;
+}
+.cell-prev-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px dashed #ff00a8;
+  pointer-events: none;
+}
+/* não deixa o círculo cinza/opaco no hover do botão de adicionar */
+.cell-add .cell-prev-icon { opacity: 1; filter: none; }
+/* versão maior usada no card do drawer */
+.cell-prev-icon-lg { width: 22px; height: 22px; }
 
 .cell-val {
   flex: 1;

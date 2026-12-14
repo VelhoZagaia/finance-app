@@ -12,7 +12,7 @@ const TMP_PATH = `${DB_PATH}.tmp`;
 // Saldo inicial de R$ 4.000 a partir de 01/01/2026.
 const DEFAULT_DB: DB = {
   version: 1,
-  settings: { saldoInicial: 4000, dataReferencia: "2026-01-01", fontSize: 14, limiteAmarelo: 600 },
+  settings: { saldoInicial: 4000, dataReferencia: "2026-01-01", fontSize: 14, limiteAmarelo: 600, diasPrevisao: 30 },
   entries: [
     {
       id: "seed_salario",
@@ -74,6 +74,7 @@ const DEFAULT_DB: DB = {
     { id: "gv_depilacao", descricao: "depilação", valor: 120 },
   ],
   tags: TAGS.map((t) => ({ nome: t.nome, cor: t.cor })),
+  perfil: { nome: "Jean" },
 };
 
 async function fileExists(p: string): Promise<boolean> {
@@ -98,7 +99,7 @@ export async function readDb(): Promise<DB> {
   const raw = await fs.readFile(DB_PATH, "utf8");
   const db = JSON.parse(raw) as DB;
   // preenche preferências novas em bancos antigos
-  db.settings = { fontSize: 14, limiteAmarelo: 600, ...db.settings };
+  db.settings = { fontSize: 14, limiteAmarelo: 600, diasPrevisao: 30, ...db.settings };
   db.gastosVariaveis ??= [];
   if (!db.tags) {
     // migração: tags padrão + quaisquer tags já usadas nos lançamentos
@@ -109,6 +110,7 @@ export async function readDb(): Promise<DB> {
       return { nome, cor: padrao?.cor ?? corTag(nome) };
     });
   }
+  db.perfil ??= { nome: "Jean" };
   return db;
 }
 

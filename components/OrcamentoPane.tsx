@@ -2,21 +2,29 @@
 
 import { useState } from "react";
 import { brl, brlPlain } from "@/lib/data";
-import { createGastoVariavel, updateGastoVariavel, deleteGastoVariavel } from "@/lib/actions";
+import { createGastoVariavel, updateGastoVariavel, deleteGastoVariavel, updateSettings } from "@/lib/actions";
 import type { GastoVariavel } from "@/lib/types";
 
-const DIAS = 30;
+const DIAS_RECOMENDADO = 30;
 
-export default function OrcamentoPane({ gastos }: { gastos: GastoVariavel[] }) {
+export default function OrcamentoPane({
+  gastos,
+  diasPrevisao,
+}: {
+  gastos: GastoVariavel[];
+  diasPrevisao: number;
+}) {
+  const [dias, setDias] = useState(String(diasPrevisao));
   const total = gastos.reduce((a, g) => a + g.valor, 0);
-  const previsao = total / DIAS;
+  const divisor = Number(dias) > 0 ? Number(dias) : DIAS_RECOMENDADO;
+  const previsao = total / divisor;
 
   return (
     <div className="settings-wrap">
       <section className="settings-card">
         <h2>previsão diária</h2>
         <p className="soft">
-          some os gastos variáveis do mês e divida por {DIAS}. esse valor vira a referência
+          some os gastos variáveis do mês e divida por {divisor}. esse valor vira a referência
           em cinza dos dias futuros na tabela de saldos.
         </p>
 
@@ -25,12 +33,30 @@ export default function OrcamentoPane({ gastos }: { gastos: GastoVariavel[] }) {
             <div className="label" style={{ fontSize: 12, color: "var(--text-soft)" }}>total mensal</div>
             <div style={{ fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{brl(total)}</div>
           </div>
-          <div className="mult" style={{ color: "var(--text-muted)", fontSize: 18 }}>÷ {DIAS}</div>
+          <div className="mult" style={{ color: "var(--text-muted)", fontSize: 18 }}>÷ {divisor}</div>
           <div>
             <div className="label" style={{ fontSize: 12, color: "var(--text-soft)" }}>previsão diária</div>
             <div style={{ fontSize: 22, fontWeight: 700, color: "var(--green)", fontVariantNumeric: "tabular-nums" }}>{brl(previsao)}</div>
           </div>
         </div>
+
+        <form action={updateSettings} className="settings-control">
+          <label className="form-field" style={{ maxWidth: 220 }}>
+            <span>dividir por (dias)</span>
+            <input
+              name="diasPrevisao"
+              type="number"
+              min={1}
+              max={366}
+              step={1}
+              value={dias}
+              onChange={(e) => setDias(e.target.value)}
+              required
+            />
+            <span className="form-hint">recomendado: {DIAS_RECOMENDADO} dias</span>
+          </label>
+          <button type="submit" className="btn-primary">salvar</button>
+        </form>
       </section>
 
       <section className="settings-card">

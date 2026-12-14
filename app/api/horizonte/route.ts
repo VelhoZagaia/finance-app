@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       hoje,
       meses,
       31,
-      previsaoDiaria(db.gastosVariaveis)
+      previsaoDiaria(db.gastosVariaveis, db.settings.diasPrevisao)
     );
 
     return NextResponse.json({ meses: mesesLabels, dias, matriz, diasPorMes, anoMes, hoje, limite });

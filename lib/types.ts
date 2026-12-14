@@ -50,6 +50,15 @@ export interface Settings {
   dataReferencia: string; // ISO yyyy-mm-dd
   fontSize: number; // tamanho base do texto (px)
   limiteAmarelo: number; // positivos até este valor ficam amarelos; acima, verdes
+  diasPrevisao: number; // divisor da previsão diária (recomendado: 30)
+}
+
+// Perfil do usuário (menu → editar perfil).
+export interface Perfil {
+  nome: string;
+  bio?: string;
+  objetivos?: string;
+  avatar?: string; // data URL (imagem redimensionada no cliente)
 }
 
 export interface DB {
@@ -58,4 +67,5 @@ export interface DB {
   entries: Entry[];
   gastosVariaveis: GastoVariavel[];
   tags: Tag[];
+  perfil: Perfil;
 }

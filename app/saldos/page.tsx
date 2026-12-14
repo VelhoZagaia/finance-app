@@ -83,7 +83,7 @@ export default async function SaldosPage({
   }));
 
   const faixaLabel = `${MESES[de.mes - 1]}/${String(de.ano).slice(2)} – ${MESES[ate.mes - 1]}/${String(ate.ano).slice(2)}`;
-  const previsao = previsaoDiaria(db.gastosVariaveis);
+  const previsao = previsaoDiaria(db.gastosVariaveis, db.settings.diasPrevisao);
 
   return (
     <div>

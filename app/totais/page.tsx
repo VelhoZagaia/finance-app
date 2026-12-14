@@ -51,7 +51,7 @@ export default async function TotaisPage({
     diasCorridos = diasNoMes;
     diasRestantes = 0;
   }
-  const valorDiario = previsaoDiaria(db.gastosVariaveis);
+  const valorDiario = previsaoDiaria(db.gastosVariaveis, db.settings.diasPrevisao);
   const previsto = diasRestantes * valorDiario;
 
   // Lançamentos individuais do mês (para o drawer "ver todas").

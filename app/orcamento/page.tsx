@@ -8,7 +8,7 @@ export default async function OrcamentoPage() {
   return (
     <div>
       <h1 className="page-title">previsão de orçamento diário</h1>
-      <OrcamentoPane gastos={db.gastosVariaveis} />
+      <OrcamentoPane gastos={db.gastosVariaveis} diasPrevisao={db.settings.diasPrevisao} />
     </div>
   );
 }

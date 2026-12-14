@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { brl, saldoClass } from "@/lib/data";
 import type { Recorrencia, TipoLancamento } from "@/lib/types";
 import { deleteOccurrence, deleteOccurrenceAndFuture } from "@/lib/actions";
@@ -65,6 +66,16 @@ export default function SaldosTable({
   const totalCelula = cards.reduce((a, c) => a + c.valor, 0);
   const tipoRotulo = celula ? COLUNAS.find((c) => c.tipo === celula.tipo)?.rotulo ?? celula.tipo : "";
 
+  // célula aberta é um dia futuro de diário sem lançamento real? (mostra a previsão)
+  const ehCelulaPrevisao = celula
+    ? celula.tipo === "diario" &&
+      previsaoDiaria > 0 &&
+      celula.iso > hojeISO &&
+      (grupos
+        .flatMap((g) => g.rows)
+        .find((r) => r.iso === celula.iso)?.diarios ?? 0) === 0
+    : false;
+
   return (
     <>
       {grupos.map((g) => (
@@ -85,6 +96,8 @@ export default function SaldosTable({
         tipoRotulo={tipoRotulo}
         total={totalCelula}
         cards={cards}
+        previsao={ehCelulaPrevisao}
+        valorPrevisao={previsaoDiaria}
         onFechar={() => setCelula(null)}
       />
     </>
@@ -153,7 +166,15 @@ function BlocoMes({
                           title="adicionar lançamento"
                           aria-label={`adicionar ${c.rotulo} em ${r.iso}`}
                         >
-                          <span className="icon-type"><TipoIcon tipo={c.tipo} size={14} /></span>
+                          <span className="icon-type">
+                            {ehPrevisao ? (
+                              <span className="cell-prev-icon">
+                                <img src="/icons/diario.webp" alt="" />
+                              </span>
+                            ) : (
+                              <TipoIcon tipo={c.tipo} size={14} />
+                            )}
+                          </span>
                           <img className="icon-add" src="/icons/adicon.webp" alt="" width={14} height={14} />
                         </button>
                         <button
@@ -200,6 +221,8 @@ function Drawer({
   tipoRotulo,
   total,
   cards,
+  previsao,
+  valorPrevisao,
   onFechar,
 }: {
   aberto: boolean;
@@ -208,6 +231,8 @@ function Drawer({
   tipoRotulo: string;
   total: number;
   cards: CardData[];
+  previsao: boolean;
+  valorPrevisao: number;
   onFechar: () => void;
 }) {
   const { openAdd } = useAddModal();
@@ -219,7 +244,9 @@ function Drawer({
         <div className="drawer-head">
           <div>
             <div className="drawer-title">{iso.split("-").reverse().join("/")}</div>
-            <div className="drawer-sub">{tipoRotulo} · {brl(total)}</div>
+            <div className="drawer-sub">
+              {tipoRotulo} · {previsao && cards.length === 0 ? brl(valorPrevisao) : brl(total)}
+            </div>
           </div>
           <div className="drawer-head-actions">
             <button
@@ -235,7 +262,8 @@ function Drawer({
         </div>
 
         <div className="drawer-list">
-          {cards.length === 0 && (
+          {previsao && cards.length === 0 && <PrevisaoCard valor={valorPrevisao} />}
+          {cards.length === 0 && !previsao && (
             <p className="muted">sem movimentações por aqui. toque no + para adicionar.</p>
           )}
           {cards.map((c) => (
@@ -244,6 +272,36 @@ function Drawer({
         </div>
       </aside>
     </>
+  );
+}
+
+// Card do diário projetado (círculo tracejado fúcsia), exibido nas células
+// futuras de diário que ainda não têm lançamento real.
+function PrevisaoCard({ valor }: { valor: number }) {
+  return (
+    <div className="launch-card previsao-card">
+      <div className="launch-card-head">
+        <div className="launch-main">
+          <div className="launch-desc">
+            <span className="cell-prev-icon cell-prev-icon-lg">
+              <img src="/icons/diario.webp" alt="" />
+            </span>
+            <span>previsão de diário</span>
+          </div>
+          <div className="launch-meta">valor projetado até o dia chegar</div>
+        </div>
+        <div className="launch-val previsao-val">{brl(valor)}</div>
+      </div>
+
+      <ul className="previsao-notes">
+        <li>este valor é uma previsão do diário já cadastrado por você.</li>
+        <li>ele zera automaticamente todos os dias à meia-noite.</li>
+        <li>
+          para editar o valor,{" "}
+          <Link className="btn-link" href="/orcamento">toque aqui para alterar a previsão mensal</Link>.
+        </li>
+      </ul>
+    </div>
   );
 }
 

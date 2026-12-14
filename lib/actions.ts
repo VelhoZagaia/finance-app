@@ -234,7 +234,48 @@ export async function updateSettings(formData: FormData): Promise<void> {
     settings.limiteAmarelo = limite;
   }
 
+  const diasRaw = formData.get("diasPrevisao");
+  if (diasRaw !== null) {
+    const dias = Number(diasRaw);
+    if (!Number.isFinite(dias) || dias < 1) return;
+    settings.diasPrevisao = Math.min(366, Math.round(dias));
+  }
+
   db.settings = settings;
+  await writeDb(db);
+  revalidateAll();
+}
+
+// Apaga todos os lançamentos (mantém configurações, gastos variáveis e perfil).
+export async function clearEntries(): Promise<void> {
+  const db = await readDb();
+  db.entries = [];
+  await writeDb(db);
+  revalidateAll();
+}
+
+// --- Perfil ----------------------------------------------------------------
+
+const AVATAR_MAX_CHARS = 600_000; // ~440 KB em base64
+
+export async function updatePerfil(formData: FormData): Promise<void> {
+  const db = await readDb();
+  const nome = String(formData.get("nome") ?? "").trim();
+  const bio = String(formData.get("bio") ?? "").trim();
+  const objetivos = String(formData.get("objetivos") ?? "").trim();
+  const avatarRaw = String(formData.get("avatar") ?? "").trim();
+
+  if (!nome) return;
+
+  const avatar = avatarRaw.startsWith("data:image/") ? avatarRaw : "";
+  if (avatar.length > AVATAR_MAX_CHARS) return;
+
+  db.perfil = {
+    nome,
+    bio: bio || undefined,
+    objetivos: objetivos || undefined,
+    avatar: avatar || undefined,
+  };
   await writeDb(db);
   revalidateAll();
 }
