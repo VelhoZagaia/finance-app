@@ -1,7 +1,7 @@
 {
   "version": 1,
   "settings": {
-    "fontSize": 17,
+    "fontSize": 24,
     "limiteAmarelo": 600,
     "diasPrevisao": 30,
     "saldoInicial": 4000,
