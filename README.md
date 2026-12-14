@@ -84,6 +84,17 @@ Toda exclusão usa o mesmo componente (`DeleteButton`): um ícone de lixeira cin
 
 ## Como rodar localmente
 
+### Jeito fácil (para qualquer usuário)
+
+1. Dê **duplo-clique** no arquivo **`iniciar-app.bat`** na pasta do projeto.
+2. Na primeira vez ele instala as dependências sozinho (pode demorar alguns minutos e precisa de internet).
+3. O servidor local sobe e o navegador abre automaticamente em `http://localhost:3000`.
+4. Para **encerrar**, feche a janela preta do servidor (ou pressione `Ctrl+C` nela).
+
+Pré-requisito: ter o **Node.js** instalado (https://nodejs.org). Se não estiver, o arquivo avisa e o app não abre.
+
+### Jeito manual (desenvolvedores)
+
 ```bash
 # 1. Instale as dependências
 npm install
@@ -96,6 +107,10 @@ http://localhost:3000
 ```
 
 O app roda na porta 3000 por padrão.
+
+### Atualizar os ícones
+
+Para trocar os ícones, coloque os novos arquivos `.webp` na pasta `icons/` e dê duplo-clique em **`icons/atualizar-icones.bat`** — ele copia tudo para `public/icons/`, de onde o app serve as imagens.
 
 ## Estrutura de pastas
 
